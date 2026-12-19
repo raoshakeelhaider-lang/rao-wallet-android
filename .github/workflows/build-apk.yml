@@ -20,6 +20,17 @@ jobs:
       - name: Extract Android project
         run: unzip -o My_Personal_Wallet_RAO_Android_Studio_Testing_Project.zip -d .
 
+      - name: Inspect extracted Android source
+        run: |
+          echo '--- MainActivity.kt ---'
+          sed -n '1,260p' candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
+          echo '--- AndroidManifest.xml ---'
+          cat candidate/android-native/app/src/main/AndroidManifest.xml
+          echo '--- App resources ---'
+          find candidate/android-native/app/src/main/res -maxdepth 3 -type f -print
+          echo '--- Gradle config ---'
+          cat candidate/android-native/app/build.gradle.kts
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
