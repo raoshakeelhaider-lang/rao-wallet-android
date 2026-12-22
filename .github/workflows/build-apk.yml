@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       wallet_url:
-        description: 'HTTPS URL of the published wallet website'
+        description: 'HTTPS origin of the published wallet website'
         required: true
         default: 'https://my-personal-wallet-rao.netlify.app/'
         type: string
@@ -46,28 +46,13 @@ jobs:
           p.write_text(s)
           PY
 
-      - name: Set wallet website URL
-        env:
-          WALLET_URL: ${{ inputs.wallet_url || 'https://my-personal-wallet-rao.netlify.app/' }}
-        run: |
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          p = Path("wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt")
-          s = p.read_text()
-          import re
-          s, n = re.subn(r'private const val DEFAULT_WALLET_URL = "[^"]+"', 'private const val DEFAULT_WALLET_URL = "' + os.environ["WALLET_URL"].rstrip("/") + '"', s, count=1)
-          if n != 1:
-              raise SystemExit("Could not find the wallet URL constant; refusing to build.")
-          p.write_text(s)
-          PY
-
-      - name: Verify required source and icon
+      - name: Verify source, launcher icon and same-origin navigation
         run: |
           test -f wallet_src/index.html
           test -f wallet_src/app.js
           test -f wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
           test -f wallet_src/android-native/app/src/main/res/drawable/ic_launcher_foreground.png
+          grep -F 'uri.host != walletHost' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
           node --check wallet_src/app.js
           python3 -m json.tool wallet_src/manifest.webmanifest >/dev/null
 
