@@ -59,53 +59,51 @@ jobs:
               s = s.replace(anchor, anchor + "import android.webkit.WebResourceError\\n", 1)
 
           field_anchor = '    private val alias = "rao_wallet_biometric_key"\\n'
-          fields = '''    private val alias = "rao_wallet_biometric_key"
-              private val retryHandler = Handler(Looper.getMainLooper())
+          fields = """    private val retryHandler = Handler(Looper.getMainLooper())
               private var retryTargetUrl = walletUrl
               private var mainFrameRetryCount = 0
               private val maxMainFrameRetries = 4
               private val retryRunnable = Runnable {
                   if (::web.isInitialized && !isFinishing) web.loadUrl(retryTargetUrl)
               }
-          '''
+          """
           if "private val maxMainFrameRetries = 4" not in s:
               if field_anchor not in s:
                   raise SystemExit("WebView retry field anchor missing.")
-              s = s.replace(field_anchor, fields, 1)
+              s = s.replace(field_anchor, field_anchor + fields, 1)
 
           old_block = '''            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                  val uri = request.url
-                  return uri.scheme != "https"
-              }'''
+                val uri = request.url
+                return uri.scheme != "https"
+            }'''
           new_block = '''            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                  val uri = request.url
-                  return uri.scheme != "https"
-              }
+                val uri = request.url
+                return uri.scheme != "https"
+            }
 
-              override fun onPageFinished(view: WebView, url: String) {
-                  super.onPageFinished(view, url)
-                  retryHandler.removeCallbacks(retryRunnable)
-                  mainFrameRetryCount = 0
-                  retryTargetUrl = walletUrl
-              }
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                retryHandler.removeCallbacks(retryRunnable)
+                mainFrameRetryCount = 0
+                retryTargetUrl = walletUrl
+            }
 
-              override fun onReceivedError(
-                  view: WebView,
-                  request: WebResourceRequest,
-                  error: WebResourceError
-              ) {
-                  super.onReceivedError(view, request, error)
-                  if (!request.isForMainFrame || mainFrameRetryCount >= maxMainFrameRetries) return
-                  retryTargetUrl = request.url.toString()
-                  mainFrameRetryCount += 1
-                  retryHandler.removeCallbacks(retryRunnable)
-                  retryHandler.postDelayed(retryRunnable, 1500L * mainFrameRetryCount)
-              }'''
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: WebResourceError
+            ) {
+                super.onReceivedError(view, request, error)
+                if (!request.isForMainFrame || mainFrameRetryCount >= maxMainFrameRetries) return
+                retryTargetUrl = request.url.toString()
+                mainFrameRetryCount += 1
+                retryHandler.removeCallbacks(retryRunnable)
+                retryHandler.postDelayed(retryRunnable, 1500L * mainFrameRetryCount)
+            }'''
           if "override fun onReceivedError(" not in s:
               if old_block not in s:
                   raise SystemExit("WebViewClient anchor missing; refusing to patch.")
               s = s.replace(old_block, new_block, 1)
-
           p.write_text(s)
           PY
 
