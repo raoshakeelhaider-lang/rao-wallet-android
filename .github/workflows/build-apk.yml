@@ -28,7 +28,7 @@ jobs:
           s = p.read_text()
           s = s.replace("val walletUri = java.net.URI(walletUrl)", "val walletUri = URI(walletUrl)", 1)
           if "import java.net.URI" not in s:
-              s = "import java.net.URI\n\n" + s
+              s = "import java.net.URI\\n\\n" + s
           if "val walletUri = URI(walletUrl)" not in s:
               raise SystemExit("Could not apply URI import fix.")
           p.write_text(s)
@@ -84,7 +84,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build debug APK
-        run: gradle -p wallet_src/android-native assembleDebug --stacktrace
+        run: gradle -p wallet_src/android-native -PwalletUrl=https://dark-flower-b156.raoa42691.workers.dev/ assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
