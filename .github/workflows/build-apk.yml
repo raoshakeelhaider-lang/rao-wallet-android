@@ -107,27 +107,23 @@ jobs:
           if old not in s:
               raise SystemExit("Could not find WebView page-finished hook.")
           s = s.replace(old, new, 1)
-          hook = '''    private fun hideNetlifyBadge() {
-        val script = """
-            (function() {
-              const selectors = [
-                '#netlify-badge', '.netlify-badge', '[data-netlify-badge]',
-                'iframe[src*="netlify.com"]', 'a[href*="netlify.com/badge"]'
-              ];
-              const removeBadge = () => {
-                document.querySelectorAll(selectors.join(',')).forEach(el => el.remove());
-              };
-              removeBadge();
-              if (!window.__raoNetlifyBadgeObserver && document.documentElement) {
-                window.__raoNetlifyBadgeObserver = new MutationObserver(removeBadge);
-                window.__raoNetlifyBadgeObserver.observe(document.documentElement, {childList:true,subtree:true});
-              }
-            })();
-        """.trimIndent()
-        web.evaluateJavascript(script, null)
-    }
-
-'''
+          hook = "\\n".join([
+              "    private fun hideNetlifyBadge() {",
+              "        val script = \"\"\"",
+              "            (function() {",
+              "              const selectors = ['#netlify-badge', '.netlify-badge', '[data-netlify-badge]', 'iframe[src*=\\\"netlify.com\\\"]', 'a[href*=\\\"netlify.com/badge\\\"]'];",
+              "              const removeBadge = () => document.querySelectorAll(selectors.join(',')).forEach(el => el.remove());",
+              "              removeBadge();",
+              "              if (!window.__raoNetlifyBadgeObserver && document.documentElement) {",
+              "                window.__raoNetlifyBadgeObserver = new MutationObserver(removeBadge);",
+              "                window.__raoNetlifyBadgeObserver.observe(document.documentElement, {childList:true,subtree:true});",
+              "              }",
+              "            })();",
+              "        \"\"\".trimIndent()",
+              "        web.evaluateJavascript(script, null)",
+              "    }",
+              "",
+          ]) + "\\n"
           anchor = "    override fun onStop() {"
           if anchor not in s:
               raise SystemExit("Could not find MainActivity lifecycle insertion point.")
