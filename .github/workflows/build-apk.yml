@@ -25,6 +25,19 @@ jobs:
           sed -i 's#https://aesthetic-gnome-30b217.netlify.app/#https://dark-flower-b156.raoa42691.workers.dev/#g' candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
           sed -i 's#aesthetic-gnome-30b217.netlify.app#dark-flower-b156.raoa42691.workers.dev#g' candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
 
+      - name: Fix HTTPS navigation handling
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt")
+          s = p.read_text()
+          old = 'return uri.scheme != "https" || uri.host != walletHost'
+          new = 'return uri.scheme != "https"'
+          if old not in s:
+              raise SystemExit("Expected WebView navigation rule was not found; refusing to build an unpatched APK.")
+          p.write_text(s.replace(old, new, 1))
+          PY
+
       - name: Inspect extracted Android source
         run: |
           echo '--- MainActivity.kt ---'
