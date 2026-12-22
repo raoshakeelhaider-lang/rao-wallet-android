@@ -31,7 +31,7 @@ jobs:
 
       - name: Validate wallet URL
         env:
-          WALLET_URL: ${{ inputs.wallet_url || 'https://my-personal-wallet-rao.netlify.app/' }}
+          WALLET_URL: ${{ inputs.wallet_url || 'https://coruscating-pegasus-36261f.netlify.app/' }}
         run: |
           node -e "const u=new URL(process.env.WALLET_URL); if(u.protocol!=='https:' || u.pathname!=='/' || u.search || u.hash) process.exit(1); console.log('Using',u.origin)"
 
@@ -43,7 +43,7 @@ jobs:
           s = p.read_text()
           s = s.replace("val walletUri = java.net.URI(walletUrl)", "val walletUri = URI(walletUrl)", 1)
           if "import java.net.URI" not in s:
-              s = "import java.net.URI\\n\\n" + s
+              s = "import java.net.URI\n\n" + s
           if "val walletUri = URI(walletUrl)" not in s:
               raise SystemExit("Could not apply URI import fix.")
           p.write_text(s)
