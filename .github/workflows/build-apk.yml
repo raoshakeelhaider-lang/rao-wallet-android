@@ -11,6 +11,7 @@ on:
   push:
     paths:
       - 'My-Personal-Wallet-RAO-Updated-Source*.zip'
+      - '.github/workflows/build-apk.yml'
 
 permissions:
   contents: read
