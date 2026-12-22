@@ -48,17 +48,17 @@ jobs:
           s = p.read_text()
 
           if "import android.os.Handler" not in s:
-              anchor = "import android.os.Bundle\\n"
+              anchor = "import android.os.Bundle\n"
               if anchor not in s:
                   raise SystemExit("Android Bundle import anchor missing.")
-              s = s.replace(anchor, anchor + "import android.os.Handler\\nimport android.os.Looper\\n", 1)
+              s = s.replace(anchor, anchor + "import android.os.Handler\nimport android.os.Looper\n", 1)
           if "import android.webkit.WebResourceError" not in s:
-              anchor = "import android.webkit.WebResourceRequest\\n"
+              anchor = "import android.webkit.WebResourceRequest\n"
               if anchor not in s:
                   raise SystemExit("WebResourceRequest import anchor missing.")
-              s = s.replace(anchor, anchor + "import android.webkit.WebResourceError\\n", 1)
+              s = s.replace(anchor, anchor + "import android.webkit.WebResourceError\n", 1)
 
-          field_anchor = '    private val alias = "rao_wallet_biometric_key"\\n'
+          field_anchor = '    private val alias = "rao_wallet_biometric_key"\n'
           fields = """    private val retryHandler = Handler(Looper.getMainLooper())
               private var retryTargetUrl = walletUrl
               private var mainFrameRetryCount = 0
