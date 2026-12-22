@@ -33,15 +33,80 @@ jobs:
           s = p.read_text()
           old = 'return uri.scheme != "https" || uri.host != walletHost'
           new = 'return uri.scheme != "https"'
-          if old not in s:
+          if old in s:
+              s = s.replace(old, new, 1)
+          elif new not in s:
               raise SystemExit("Expected WebView navigation rule was not found; refusing to build an unpatched APK.")
-          p.write_text(s.replace(old, new, 1))
+          p.write_text(s)
+          PY
+
+      - name: Add retry for temporary WebView connection failures
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt")
+          s = p.read_text()
+
+          if "import android.os.Handler" not in s:
+              s = s.replace("import android.os.Bundle\\n", "import android.os.Bundle\\nimport android.os.Handler\\nimport android.os.Looper\\n", 1)
+          if "import android.webkit.WebResourceError" not in s:
+              s = s.replace("import android.webkit.WebResourceRequest\\n", "import android.webkit.WebResourceRequest\\nimport android.webkit.WebResourceError\\n", 1)
+
+          field_anchor = '    private val alias = "rao_wallet_biometric_key"\\n'
+          fields = '''    private val alias = "rao_wallet_biometric_key"
+              private val retryHandler = Handler(Looper.getMainLooper())
+              private var retryTargetUrl = walletUrl
+              private var mainFrameRetryCount = 0
+              private val maxMainFrameRetries = 4
+              private val retryRunnable = Runnable {
+                  if (::web.isInitialized && !isFinishing) web.loadUrl(retryTargetUrl)
+              }
+          '''
+          if "private val maxMainFrameRetries = 4" not in s:
+              if field_anchor not in s:
+                  raise SystemExit("WebView retry field anchor missing.")
+              s = s.replace(field_anchor, fields, 1)
+
+          old_block = '''            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                          val uri = request.url
+                          return uri.scheme != "https"
+                      }'''
+          new_block = '''            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                          val uri = request.url
+                          return uri.scheme != "https"
+                      }
+
+                      override fun onPageFinished(view: WebView, url: String) {
+                          super.onPageFinished(view, url)
+                          retryHandler.removeCallbacks(retryRunnable)
+                          mainFrameRetryCount = 0
+                          retryTargetUrl = walletUrl
+                      }
+
+                      override fun onReceivedError(
+                          view: WebView,
+                          request: WebResourceRequest,
+                          error: WebResourceError
+                      ) {
+                          super.onReceivedError(view, request, error)
+                          if (!request.isForMainFrame || mainFrameRetryCount >= maxMainFrameRetries) return
+                          retryTargetUrl = request.url.toString()
+                          mainFrameRetryCount += 1
+                          retryHandler.removeCallbacks(retryRunnable)
+                          retryHandler.postDelayed(retryRunnable, 1500L * mainFrameRetryCount)
+                      }'''
+          if "override fun onReceivedError(" not in s:
+              if old_block not in s:
+                  raise SystemExit("WebViewClient anchor missing; refusing to patch.")
+              s = s.replace(old_block, new_block, 1)
+
+          p.write_text(s)
           PY
 
       - name: Inspect extracted Android source
         run: |
           echo '--- MainActivity.kt ---'
-          sed -n '1,260p' candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
+          sed -n '1,280p' candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
           echo '--- AndroidManifest.xml ---'
           cat candidate/android-native/app/src/main/AndroidManifest.xml
           echo '--- App resources ---'
@@ -67,7 +132,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      # Build a directly installable debug APK for Android testing.
       - name: Build debug APK
         run: gradle -p candidate/android-native assembleDebug --stacktrace
 
