@@ -20,6 +20,20 @@ jobs:
       - name: Extract Android project
         run: unzip -o "My_Personal_Wallet_RAO_Source_Working(3).zip" -d .
 
+      - name: Fix Kotlin DSL URI import
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("wallet_src/android-native/app/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace("val walletUri = java.net.URI(walletUrl)", "val walletUri = URI(walletUrl)", 1)
+          if "import java.net.URI" not in s:
+              s = "import java.net.URI\n\n" + s
+          if "val walletUri = URI(walletUrl)" not in s:
+              raise SystemExit("Could not apply URI import fix.")
+          p.write_text(s)
+          PY
+
       - name: Set current Cloudflare website URL
         run: |
           sed -i 's#https://aesthetic-gnome-30b217.netlify.app/#https://dark-flower-b156.raoa42691.workers.dev/#g' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
