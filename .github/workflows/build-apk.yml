@@ -22,14 +22,14 @@ jobs:
 
       - name: Set current Cloudflare website URL
         run: |
-          sed -i 's#https://aesthetic-gnome-30b217.netlify.app/#https://dark-flower-b156.raoa42691.workers.dev/#g' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
-          sed -i 's#aesthetic-gnome-30b217.netlify.app#dark-flower-b156.raoa42691.workers.dev#g' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
+          sed -i 's#https://aesthetic-gnome-30b217.netlify.app/#https://dark-flower-b156.raoa42691.workers.dev/#g' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
+          sed -i 's#aesthetic-gnome-30b217.netlify.app#dark-flower-b156.raoa42691.workers.dev#g' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
 
       - name: Fix HTTPS navigation handling
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("wallet_src/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt")
+          p = Path("wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt")
           s = p.read_text()
           old = 'return uri.scheme != "https" || uri.host != walletHost'
           new = 'return uri.scheme != "https"'
@@ -44,7 +44,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("wallet_src/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt")
+          p = Path("wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt")
           s = p.read_text()
 
           if "import android.os.Handler" not in s:
@@ -110,8 +110,8 @@ jobs:
 
       - name: Inspect extracted Android source
         run: |
-          echo '--- MainActivity.kt ---'
-          sed -n '1,280p' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
+          echo '--- mainactivity.kt ---'
+          sed -n '1,280p' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
           echo '--- AndroidManifest.xml ---'
           cat wallet_src/android-native/app/src/main/AndroidManifest.xml
           echo '--- App resources ---'
