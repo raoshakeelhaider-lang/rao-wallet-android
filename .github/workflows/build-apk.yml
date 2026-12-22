@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'My_Personal_Wallet_RAO_Android_Studio_Testing_Project.zip'
+      - 'My_Personal_Wallet_RAO_Source_Working(3).zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -18,18 +18,18 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract Android project
-        run: unzip -o My_Personal_Wallet_RAO_Android_Studio_Testing_Project.zip -d .
+        run: unzip -o My_Personal_Wallet_RAO_Source_Working(3).zip -d .
 
       - name: Set current Cloudflare website URL
         run: |
-          sed -i 's#https://aesthetic-gnome-30b217.netlify.app/#https://dark-flower-b156.raoa42691.workers.dev/#g' candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
-          sed -i 's#aesthetic-gnome-30b217.netlify.app#dark-flower-b156.raoa42691.workers.dev#g' candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
+          sed -i 's#https://aesthetic-gnome-30b217.netlify.app/#https://dark-flower-b156.raoa42691.workers.dev/#g' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
+          sed -i 's#aesthetic-gnome-30b217.netlify.app#dark-flower-b156.raoa42691.workers.dev#g' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
 
       - name: Fix HTTPS navigation handling
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt")
+          p = Path("wallet_src/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt")
           s = p.read_text()
           old = 'return uri.scheme != "https" || uri.host != walletHost'
           new = 'return uri.scheme != "https"'
@@ -44,7 +44,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt")
+          p = Path("wallet_src/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt")
           s = p.read_text()
 
           if "import android.os.Handler" not in s:
@@ -111,13 +111,13 @@ jobs:
       - name: Inspect extracted Android source
         run: |
           echo '--- MainActivity.kt ---'
-          sed -n '1,280p' candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
+          sed -n '1,280p' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
           echo '--- AndroidManifest.xml ---'
-          cat candidate/android-native/app/src/main/AndroidManifest.xml
+          cat wallet_src/android-native/app/src/main/AndroidManifest.xml
           echo '--- App resources ---'
-          find candidate/android-native/app/src/main/res -maxdepth 3 -type f -print
+          find wallet_src/android-native/app/src/main/res -maxdepth 3 -type f -print
           echo '--- Gradle config ---'
-          cat candidate/android-native/app/build.gradle.kts
+          cat wallet_src/android-native/app/build.gradle.kts
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -138,12 +138,12 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build debug APK
-        run: gradle -p candidate/android-native assembleDebug --stacktrace
+        run: gradle -p wallet_src/android-native assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: My-Personal-Wallet-Testing-APK
-          path: candidate/android-native/app/build/outputs/apk/debug/app-debug.apk
+          path: wallet_src/android-native/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
