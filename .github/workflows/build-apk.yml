@@ -49,6 +49,7 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      # Build a directly installable debug APK for Android testing.
       - name: Build debug APK
         run: gradle -p candidate/android-native assembleDebug --stacktrace
 
