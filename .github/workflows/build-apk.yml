@@ -72,10 +72,6 @@ jobs:
                   raise SystemExit("WebView retry field anchor missing.")
               s = s.replace(field_anchor, field_anchor + fields, 1)
 
-          old_block = '''            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val uri = request.url
-                return uri.scheme != "https"
-            }'''
           new_block = '''            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val uri = request.url
                 return uri.scheme != "https"
@@ -101,9 +97,14 @@ jobs:
                 retryHandler.postDelayed(retryRunnable, 1500L * mainFrameRetryCount)
             }'''
           if "override fun onReceivedError(" not in s:
-              if old_block not in s:
-                  raise SystemExit("WebViewClient anchor missing; refusing to patch.")
-              s = s.replace(old_block, new_block, 1)
+              import re
+              pattern = r'(?m)^(\s*)override fun shouldOverrideUrlLoading\s*\(view:\s*WebView,\s*request:\s*WebResourceRequest\)\s*:\s*Boolean\s*\{[\s\S]*?^\s*\}'
+              match = re.search(pattern, s)
+              if not match:
+                  raise SystemExit("WebViewClient method not found; refusing to patch.")
+              indent = match.group(1)
+              replacement = new_block.replace("            ", indent)
+              s = s[:match.start()] + replacement + s[match.end():]
           p.write_text(s)
           PY
 
