@@ -10,7 +10,7 @@ on:
         type: string
   push:
     paths:
-      - 'My-Personal-Wallet-RAO-Updated-Source.zip'
+      - 'My-Personal-Wallet-RAO-Updated-Source*.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -24,7 +24,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract updated source
-        run: unzip -o "My-Personal-Wallet-RAO-Updated-Source.zip" -d .
+        run: |
+          SOURCE_ZIP="$(find . -maxdepth 1 -type f -name 'My-Personal-Wallet-RAO-Updated-Source*.zip' -print -quit)"
+          test -n "$SOURCE_ZIP" || { echo "Updated source ZIP not found"; exit 1; }
+          echo "Extracting $SOURCE_ZIP"
+          unzip -o "$SOURCE_ZIP" -d .
 
       - name: Validate wallet URL
         env:
