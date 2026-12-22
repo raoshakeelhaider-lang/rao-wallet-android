@@ -107,7 +107,7 @@ jobs:
           if old not in s:
               raise SystemExit("Could not find WebView page-finished hook.")
           s = s.replace(old, new, 1)
-          hook = """    private fun hideNetlifyBadge() {
+          hook = '''    private fun hideNetlifyBadge() {
         val script = """
             (function() {
               const selectors = [
@@ -127,7 +127,7 @@ jobs:
         web.evaluateJavascript(script, null)
     }
 
-"""
+'''
           anchor = "    override fun onStop() {"
           if anchor not in s:
               raise SystemExit("Could not find MainActivity lifecycle insertion point.")
