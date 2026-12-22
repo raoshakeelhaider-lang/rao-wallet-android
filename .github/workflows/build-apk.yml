@@ -6,7 +6,7 @@ on:
       wallet_url:
         description: 'HTTPS origin of the published wallet website'
         required: true
-        default: 'https://my-personal-wallet-rao.netlify.app/'
+        default: 'https://coruscating-pegasus-36261f.netlify.app/'
         type: string
   push:
     paths:
