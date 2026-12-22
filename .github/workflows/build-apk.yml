@@ -29,7 +29,9 @@ jobs:
           test -f "$SOURCE_ZIP" || { echo "Exact gold-icon source ZIP not found"; exit 1; }
           mkdir -p source_extract wallet_src
           unzip -o "$SOURCE_ZIP" -d source_extract
-          SOURCE_ROOT="$(dirname "$(find source_extract -type f -path '*/android-native/app/build.gradle.kts' -print -quit)")"
+          BUILD_FILE="$(find source_extract -type f -path '*/android-native/app/build.gradle.kts' -print -quit)"
+          test -n "$BUILD_FILE" || { echo "Android build file not found inside the uploaded ZIP"; exit 1; }
+          SOURCE_ROOT="$(dirname "$(dirname "$(dirname "$BUILD_FILE")")")"
           test -n "$SOURCE_ROOT" && test -f "$SOURCE_ROOT/index.html" || { echo "Android project root not found inside the uploaded ZIP"; exit 1; }
           cp -a "$SOURCE_ROOT/." wallet_src/
 
