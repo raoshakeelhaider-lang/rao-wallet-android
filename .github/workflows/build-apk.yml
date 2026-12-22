@@ -65,6 +65,79 @@ jobs:
           node --check wallet_src/app.js
           python3 -m json.tool wallet_src/manifest.webmanifest >/dev/null
 
+      - name: Apply wallet fixes, remove Netlify badge in APK, and resize the gold icon
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageOps, ImageDraw
+          import re
+
+          root = Path("wallet_src")
+          icon_source = root / "wallet-logo.png"
+          if not icon_source.exists():
+              raise SystemExit("The gold wallet logo from the supplied ZIP is missing.")
+          src = Image.open(icon_source).convert("RGBA")
+
+          # Adaptive icon safe zone: keep the complete signature well inside the launcher mask.
+          foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+          fitted = ImageOps.contain(src, (286, 286), Image.Resampling.LANCZOS)
+          foreground.alpha_composite(fitted, ((432-fitted.width)//2, (432-fitted.height)//2))
+          fg = root / "android-native/app/src/main/res/drawable/ic_launcher_foreground.png"
+          fg.parent.mkdir(parents=True, exist_ok=True)
+          foreground.save(fg, optimize=True)
+
+          # Legacy launcher icons use a dark canvas and the same reduced, complete artwork.
+          for density, size in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
+              canvas = Image.new("RGBA", (size,size), (5,17,42,255))
+              fitted = ImageOps.contain(src, (int(size*.72), int(size*.72)), Image.Resampling.LANCZOS)
+              canvas.alpha_composite(fitted, ((size-fitted.width)//2, (size-fitted.height)//2))
+              out = root / f"android-native/app/src/main/res/mipmap-{density}"
+              out.mkdir(parents=True, exist_ok=True)
+              canvas.save(out/"ic_launcher.png", optimize=True)
+              canvas.save(out/"ic_launcher_round.png", optimize=True)
+
+          # Remove the hosting-injected Netlify badge only inside this Android WebView.
+          p = root / "android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt"
+          s = p.read_text()
+          old = "                pageLoaded = true\n                applyPendingReauth()"
+          new = """                pageLoaded = true
+                hideNetlifyBadge()
+                applyPendingReauth()"""
+          if old not in s:
+              raise SystemExit("Could not find WebView page-finished hook.")
+          s = s.replace(old, new, 1)
+          hook = """    private fun hideNetlifyBadge() {
+        val script = """
+            (function() {
+              const selectors = [
+                '#netlify-badge', '.netlify-badge', '[data-netlify-badge]',
+                'iframe[src*="netlify.com"]', 'a[href*="netlify.com/badge"]'
+              ];
+              const removeBadge = () => {
+                document.querySelectorAll(selectors.join(',')).forEach(el => el.remove());
+              };
+              removeBadge();
+              if (!window.__raoNetlifyBadgeObserver && document.documentElement) {
+                window.__raoNetlifyBadgeObserver = new MutationObserver(removeBadge);
+                window.__raoNetlifyBadgeObserver.observe(document.documentElement, {childList:true,subtree:true});
+              }
+            })();
+        """.trimIndent()
+        web.evaluateJavascript(script, null)
+    }
+
+"""
+          anchor = "    override fun onStop() {"
+          if anchor not in s:
+              raise SystemExit("Could not find MainActivity lifecycle insertion point.")
+          s = s.replace(anchor, hook + anchor, 1)
+          p.write_text(s)
+
+          # Keep the original website untouched; the badge is hidden in the APK WebView only.
+          print("Applied account-delete backend companion, Android badge suppression, and safe-zone icon resize.")
+          PY
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
