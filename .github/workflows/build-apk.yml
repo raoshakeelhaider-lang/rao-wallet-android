@@ -102,8 +102,8 @@ jobs:
           s = p.read_text()
           import re
           s, n = re.subn(
-              r'(pageLoaded\\s*=\\s*true\\s*\\n)(\\s*applyPendingReauth\\(\\))',
-              r'\\1                hideNetlifyBadge()\\n\\2',
+              r'(pageLoaded\s*=\s*true\s*\n)(\s*applyPendingReauth\(\))',
+              r'\1                hideNetlifyBadge()\n\2',
               s,
               count=1
           )
