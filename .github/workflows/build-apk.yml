@@ -20,6 +20,11 @@ jobs:
       - name: Extract Android project
         run: unzip -o My_Personal_Wallet_RAO_Android_Studio_Testing_Project.zip -d .
 
+      - name: Set current Cloudflare website URL
+        run: |
+          sed -i 's#https://aesthetic-gnome-30b217.netlify.app/#https://dark-flower-b156.raoa42691.workers.dev/#g' candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
+          sed -i 's#aesthetic-gnome-30b217.netlify.app#dark-flower-b156.raoa42691.workers.dev#g' candidate/android-native/app/src/main/java/com/raosignature/wallet/MainActivity.kt
+
       - name: Inspect extracted Android source
         run: |
           echo '--- MainActivity.kt ---'
