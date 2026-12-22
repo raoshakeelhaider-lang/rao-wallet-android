@@ -28,7 +28,7 @@ jobs:
           s = p.read_text()
           s = s.replace("val walletUri = java.net.URI(walletUrl)", "val walletUri = URI(walletUrl)", 1)
           if "import java.net.URI" not in s:
-              s = "import java.net.URI\\n\\n" + s
+              s = "import java.net.URI\n\n" + s
           if "val walletUri = URI(walletUrl)" not in s:
               raise SystemExit("Could not apply URI import fix.")
           p.write_text(s)
