@@ -48,9 +48,15 @@ jobs:
           s = p.read_text()
 
           if "import android.os.Handler" not in s:
-              s = s.replace("import android.os.Bundle\\n", "import android.os.Bundle\\nimport android.os.Handler\\nimport android.os.Looper\\n", 1)
+              anchor = "import android.os.Bundle\\n"
+              if anchor not in s:
+                  raise SystemExit("Android Bundle import anchor missing.")
+              s = s.replace(anchor, anchor + "import android.os.Handler\\nimport android.os.Looper\\n", 1)
           if "import android.webkit.WebResourceError" not in s:
-              s = s.replace("import android.webkit.WebResourceRequest\\n", "import android.webkit.WebResourceRequest\\nimport android.webkit.WebResourceError\\n", 1)
+              anchor = "import android.webkit.WebResourceRequest\\n"
+              if anchor not in s:
+                  raise SystemExit("WebResourceRequest import anchor missing.")
+              s = s.replace(anchor, anchor + "import android.webkit.WebResourceError\\n", 1)
 
           field_anchor = '    private val alias = "rao_wallet_biometric_key"\\n'
           fields = '''    private val alias = "rao_wallet_biometric_key"
@@ -68,33 +74,33 @@ jobs:
               s = s.replace(field_anchor, fields, 1)
 
           old_block = '''            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                          val uri = request.url
-                          return uri.scheme != "https"
-                      }'''
+                  val uri = request.url
+                  return uri.scheme != "https"
+              }'''
           new_block = '''            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                          val uri = request.url
-                          return uri.scheme != "https"
-                      }
+                  val uri = request.url
+                  return uri.scheme != "https"
+              }
 
-                      override fun onPageFinished(view: WebView, url: String) {
-                          super.onPageFinished(view, url)
-                          retryHandler.removeCallbacks(retryRunnable)
-                          mainFrameRetryCount = 0
-                          retryTargetUrl = walletUrl
-                      }
+              override fun onPageFinished(view: WebView, url: String) {
+                  super.onPageFinished(view, url)
+                  retryHandler.removeCallbacks(retryRunnable)
+                  mainFrameRetryCount = 0
+                  retryTargetUrl = walletUrl
+              }
 
-                      override fun onReceivedError(
-                          view: WebView,
-                          request: WebResourceRequest,
-                          error: WebResourceError
-                      ) {
-                          super.onReceivedError(view, request, error)
-                          if (!request.isForMainFrame || mainFrameRetryCount >= maxMainFrameRetries) return
-                          retryTargetUrl = request.url.toString()
-                          mainFrameRetryCount += 1
-                          retryHandler.removeCallbacks(retryRunnable)
-                          retryHandler.postDelayed(retryRunnable, 1500L * mainFrameRetryCount)
-                      }'''
+              override fun onReceivedError(
+                  view: WebView,
+                  request: WebResourceRequest,
+                  error: WebResourceError
+              ) {
+                  super.onReceivedError(view, request, error)
+                  if (!request.isForMainFrame || mainFrameRetryCount >= maxMainFrameRetries) return
+                  retryTargetUrl = request.url.toString()
+                  mainFrameRetryCount += 1
+                  retryHandler.removeCallbacks(retryRunnable)
+                  retryHandler.postDelayed(retryRunnable, 1500L * mainFrameRetryCount)
+              }'''
           if "override fun onReceivedError(" not in s:
               if old_block not in s:
                   raise SystemExit("WebViewClient anchor missing; refusing to patch.")
