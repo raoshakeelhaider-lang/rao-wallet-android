@@ -2,9 +2,15 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      wallet_url:
+        description: 'HTTPS URL of the published wallet website'
+        required: true
+        default: 'https://my-personal-wallet-rao.netlify.app/'
+        type: string
   push:
     paths:
-      - 'My_Personal_Wallet_RAO_Source_Working(3).zip'
+      - 'My-Personal-Wallet-RAO-Updated-Source.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -17,8 +23,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract Android project
-        run: unzip -o "My_Personal_Wallet_RAO_Source_Working(3).zip" -d .
+      - name: Extract updated source
+        run: unzip -o "My-Personal-Wallet-RAO-Updated-Source.zip" -d .
+
+      - name: Validate wallet URL
+        env:
+          WALLET_URL: ${{ inputs.wallet_url || 'https://my-personal-wallet-rao.netlify.app/' }}
+        run: |
+          node -e "const u=new URL(process.env.WALLET_URL); if(u.protocol!=='https:' || u.pathname!=='/' || u.search || u.hash) process.exit(1); console.log('Using',u.origin)"
 
       - name: Fix Kotlin DSL URI import
         run: |
@@ -28,42 +40,36 @@ jobs:
           s = p.read_text()
           s = s.replace("val walletUri = java.net.URI(walletUrl)", "val walletUri = URI(walletUrl)", 1)
           if "import java.net.URI" not in s:
-              s = "import java.net.URI\n\n" + s
+              s = "import java.net.URI\\n\\n" + s
           if "val walletUri = URI(walletUrl)" not in s:
               raise SystemExit("Could not apply URI import fix.")
           p.write_text(s)
           PY
 
-      - name: Set current Cloudflare website URL
-        run: |
-          sed -i 's#https://aesthetic-gnome-30b217.netlify.app/#https://dark-flower-b156.raoa42691.workers.dev/#g' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
-          sed -i 's#aesthetic-gnome-30b217.netlify.app#dark-flower-b156.raoa42691.workers.dev#g' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
-
-      - name: Fix HTTPS navigation handling
+      - name: Set wallet website URL
+        env:
+          WALLET_URL: ${{ inputs.wallet_url || 'https://my-personal-wallet-rao.netlify.app/' }}
         run: |
           python3 - <<'PY'
+          import os
           from pathlib import Path
           p = Path("wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt")
           s = p.read_text()
-          old = 'return uri.scheme != "https" || uri.host != walletHost'
-          new = 'return uri.scheme != "https"'
-          if old in s:
-              s = s.replace(old, new, 1)
-          elif new not in s:
-              raise SystemExit("Expected WebView navigation rule was not found; refusing to build an unpatched APK.")
+          import re
+          s, n = re.subn(r'private const val DEFAULT_WALLET_URL = "[^"]+"', 'private const val DEFAULT_WALLET_URL = "' + os.environ["WALLET_URL"].rstrip("/") + '"', s, count=1)
+          if n != 1:
+              raise SystemExit("Could not find the wallet URL constant; refusing to build.")
           p.write_text(s)
           PY
 
-      - name: Inspect extracted Android source
+      - name: Verify required source and icon
         run: |
-          echo '--- mainactivity.kt ---'
-          sed -n '1,280p' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
-          echo '--- AndroidManifest.xml ---'
-          cat wallet_src/android-native/app/src/main/AndroidManifest.xml
-          echo '--- App resources ---'
-          find wallet_src/android-native/app/src/main/res -maxdepth 3 -type f -print
-          echo '--- Gradle config ---'
-          cat wallet_src/android-native/app/build.gradle.kts
+          test -f wallet_src/index.html
+          test -f wallet_src/app.js
+          test -f wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
+          test -f wallet_src/android-native/app/src/main/res/drawable/ic_launcher_foreground.png
+          node --check wallet_src/app.js
+          python3 -m json.tool wallet_src/manifest.webmanifest >/dev/null
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -84,12 +90,12 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build debug APK
-        run: gradle -p wallet_src/android-native -PwalletUrl=https://dark-flower-b156.raoa42691.workers.dev/ assembleDebug --stacktrace
+        run: gradle -p wallet_src/android-native -PwalletUrl="${{ inputs.wallet_url || 'https://my-personal-wallet-rao.netlify.app/' }}" assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: My-Personal-Wallet-Testing-APK
+          name: My-Personal-Wallet-RAO-Updated-APK
           path: wallet_src/android-native/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
