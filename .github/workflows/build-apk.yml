@@ -100,13 +100,15 @@ jobs:
           # Remove the hosting-injected Netlify badge only inside this Android WebView.
           p = root / "android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt"
           s = p.read_text()
-          old = "                pageLoaded = true\n                applyPendingReauth()"
-          new = """                pageLoaded = true
-                hideNetlifyBadge()
-                applyPendingReauth()"""
-          if old not in s:
-              raise SystemExit("Could not find WebView page-finished hook.")
-          s = s.replace(old, new, 1)
+          import re
+          s, n = re.subn(
+              r'(pageLoaded\\s*=\\s*true\\s*\\n)(\\s*applyPendingReauth\\(\\))',
+              r'\\1                hideNetlifyBadge()\\n\\2',
+              s,
+              count=1
+          )
+          if n != 1:
+              raise SystemExit("Could not locate WebView page-finished callback.")
           hook = "\\n".join([
               "    private fun hideNetlifyBadge() {",
               "        val script = \"\"\"",
