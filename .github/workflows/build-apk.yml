@@ -10,7 +10,7 @@ on:
         type: string
   push:
     paths:
-      - 'My-Personal-Wallet-RAO-Updated-Source*.zip'
+      - 'My-Personal-Wallet-RAO-Gold-Icon-Android-Source.zip'
       - '.github/workflows/build-apk.yml'
 
 permissions:
@@ -23,12 +23,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract updated source
+      - name: Extract the exact gold-icon source ZIP
         run: |
-          SOURCE_ZIP="$(find . -maxdepth 1 -type f -name 'My-Personal-Wallet-RAO-Updated-Source*.zip' -print -quit)"
-          test -n "$SOURCE_ZIP" || { echo "Updated source ZIP not found"; exit 1; }
-          echo "Extracting $SOURCE_ZIP"
-          unzip -o "$SOURCE_ZIP" -d .
+          SOURCE_ZIP="My-Personal-Wallet-RAO-Gold-Icon-Android-Source.zip"
+          test -f "$SOURCE_ZIP" || { echo "Exact gold-icon source ZIP not found"; exit 1; }
+          mkdir -p source_extract wallet_src
+          unzip -o "$SOURCE_ZIP" -d source_extract
+          SOURCE_ROOT="$(dirname "$(find source_extract -type f -path '*/android-native/app/build.gradle.kts' -print -quit)")"
+          test -n "$SOURCE_ROOT" && test -f "$SOURCE_ROOT/index.html" || { echo "Android project root not found inside the uploaded ZIP"; exit 1; }
+          cp -a "$SOURCE_ROOT/." wallet_src/
 
       - name: Validate wallet URL
         env:
@@ -44,7 +47,7 @@ jobs:
           s = p.read_text()
           s = s.replace("val walletUri = java.net.URI(walletUrl)", "val walletUri = URI(walletUrl)", 1)
           if "import java.net.URI" not in s:
-              s = "import java.net.URI\n\n" + s
+              s = "import java.net.URI\\n\\n" + s
           if "val walletUri = URI(walletUrl)" not in s:
               raise SystemExit("Could not apply URI import fix.")
           p.write_text(s)
@@ -79,12 +82,12 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build debug APK
-        run: gradle -p wallet_src/android-native -PwalletUrl="${{ inputs.wallet_url || 'https://my-personal-wallet-rao.netlify.app/' }}" assembleDebug --stacktrace
+        run: gradle -p wallet_src/android-native -PwalletUrl="${{ inputs.wallet_url || 'https://coruscating-pegasus-36261f.netlify.app/' }}" assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: My-Personal-Wallet-RAO-Updated-APK
+          name: My-Personal-Wallet-RAO-Gold-Icon-APK
           path: wallet_src/android-native/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
