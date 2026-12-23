@@ -278,12 +278,24 @@ for source, target, label in [
             raise SystemExit("Bundled app is missing " + label + "; source matches: " + str(count))
         bundled = bundled.replace(source, target, 1)
 bundled_app.write_text(bundled)
-for required in ("wallet-file-actions", "move_to_trash", "permanent_delete"):
+for required in (
+    "wallet-file-actions", "move_to_trash", "restore", "permanent_delete",
+    "wallet-admin-delete-user", "wallet-delete-account",
+    "delete-account-resend-otp", "delete-account-otp",
+):
     if required not in bundled:
         raise SystemExit("Bundled app verification failed: " + required + " missing")
 for name in ("index.html","app.js","style.css","wallet-logo.png"):
     if not (assets / name).is_file():
         raise SystemExit("Bundled asset missing: " + name)
-if "netlify" in (assets / "index.html").read_text().lower():
+bundled_html = (assets / "index.html").read_text()
+if "delete-account-otp" not in bundled_html or "delete-account-resend-otp" not in bundled_html:
+    raise SystemExit("Bundled HTML is missing the account deletion code input or resend button")
+native_source = main.read_text()
+if "WebChromeClient" not in native_source or "onShowFileChooser" not in native_source:
+    raise SystemExit("Android file chooser is not configured; uploads will not open the phone picker")
+if "netlify" in bundled_html.lower():
     raise SystemExit("Netlify reference found in bundled index.html")
-print("Bundled wallet assets locally; APK no longer loads a Netlify-hosted page.")
+if "powered by netlify" in bundled.lower():
+    raise SystemExit("Netlify badge text found in bundled app.js")
+print("Verified local web bundle, account-deletion controls, server actions and Android file picker.")
