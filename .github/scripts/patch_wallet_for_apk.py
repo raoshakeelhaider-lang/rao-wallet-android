@@ -198,6 +198,25 @@ for name in names:
     src = root / name
     if src.is_file():
         shutil.copy2(src, assets / name)
+
+# Re-apply and verify the file-action handlers in the exact Android bundle.
+# This guards against any later packaging step copying an unpatched web file.
+bundled_app = assets / "app.js"
+bundled = bundled_app.read_text()
+for source, target, label in [
+    (old_trash, new_trash, "file Trash action"),
+    (old_restore, new_restore, "file Restore action"),
+    (old_remove, new_remove, "permanent file Delete action"),
+]:
+    if target not in bundled:
+        count = bundled.count(source)
+        if count != 1:
+            raise SystemExit("Bundled app is missing " + label + "; source matches: " + str(count))
+        bundled = bundled.replace(source, target, 1)
+bundled_app.write_text(bundled)
+for required in ("wallet-file-actions", "move_to_trash", "permanent_delete"):
+    if required not in bundled:
+        raise SystemExit("Bundled app verification failed: " + required + " missing")
 for name in ("index.html","app.js","style.css","wallet-logo.png"):
     if not (assets / name).is_file():
         raise SystemExit("Bundled asset missing: " + name)
