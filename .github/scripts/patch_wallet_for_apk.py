@@ -118,7 +118,10 @@ html.write_text(h)
 
 main.write_text("""package com.raosignature.wallet
 
+import android.net.Uri
 import android.os.Bundle
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -128,6 +131,8 @@ import androidx.webkit.WebViewAssetLoader
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private lateinit var assetLoader: WebViewAssetLoader
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private val fileChooserRequestCode = 7401
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -140,8 +145,28 @@ class MainActivity : AppCompatActivity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.allowFileAccess = false
-        web.settings.allowContentAccess = false
+        web.settings.allowContentAccess = true
         web.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView,
+                callback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams
+            ): Boolean {
+                filePathCallback?.onReceiveValue(null)
+                filePathCallback = callback
+                return try {
+                    startActivityForResult(params.createIntent(), fileChooserRequestCode)
+                    true
+                } catch (_: Exception) {
+                    filePathCallback = null
+                    callback.onReceiveValue(null)
+                    false
+                }
+            }
+        }
+
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
                 assetLoader.shouldInterceptRequest(request.url)
@@ -152,6 +177,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
+    }
+
+    @Deprecated("Deprecated in Android API")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != fileChooserRequestCode) return
+        val callback = filePathCallback ?: return
+        filePathCallback = null
+        val results = if (resultCode == RESULT_OK) WebChromeClient.FileChooserParams.parseResult(resultCode, data) else null
+        callback.onReceiveValue(results)
     }
 
     @Deprecated("Deprecated in Android API")
