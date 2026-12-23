@@ -2,16 +2,11 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
-    inputs:
-      wallet_url:
-        description: 'HTTPS origin of the published wallet website'
-        required: true
-        default: 'https://coruscating-pegasus-36261f.netlify.app/'
-        type: string
   push:
     paths:
       - 'My-Personal-Wallet-RAO-Gold-Icon-Android-Source.zip'
       - '.github/workflows/build-apk.yml'
+      - '.github/scripts/patch_wallet_for_apk.py'
 
 permissions:
   contents: read
@@ -32,54 +27,30 @@ jobs:
           BUILD_FILE="$(find source_extract -type f -path '*/android-native/app/build.gradle.kts' -print -quit)"
           test -n "$BUILD_FILE" || { echo "Android build file not found inside the uploaded ZIP"; exit 1; }
           SOURCE_ROOT="$(dirname "$(dirname "$(dirname "$BUILD_FILE")")")"
-          test -n "$SOURCE_ROOT" && test -f "$SOURCE_ROOT/index.html" || { echo "Android project root not found inside the uploaded ZIP"; exit 1; }
+          test -f "$SOURCE_ROOT/index.html" || { echo "Wallet source root not found"; exit 1; }
           cp -a "$SOURCE_ROOT/." wallet_src/
 
-      - name: Validate wallet URL
-        env:
-          WALLET_URL: ${{ inputs.wallet_url || 'https://coruscating-pegasus-36261f.netlify.app/' }}
+      - name: Apply wallet fixes and package the website inside Android
         run: |
-          node -e "const u=new URL(process.env.WALLET_URL); if(u.protocol!=='https:' || u.pathname!=='/' || u.search || u.hash) process.exit(1); console.log('Using',u.origin)"
-
-      - name: Fix Kotlin DSL URI import
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("wallet_src/android-native/app/build.gradle.kts")
-          s = p.read_text()
-          s = s.replace("val walletUri = java.net.URI(walletUrl)", "val walletUri = URI(walletUrl)", 1)
-          if "import java.net.URI" not in s:
-              s = "import java.net.URI\n\n" + s
-          if "val walletUri = URI(walletUrl)" not in s:
-              raise SystemExit("Could not apply URI import fix.")
-          p.write_text(s)
-          PY
-
-      - name: Verify source, launcher icon and same-origin navigation
-        run: |
-          test -f wallet_src/index.html
-          test -f wallet_src/app.js
-          test -f wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
-          test -f wallet_src/android-native/app/src/main/res/drawable/ic_launcher_foreground.png
-          grep -F 'uri.host != walletHost' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
+          python3 .github/scripts/patch_wallet_for_apk.py wallet_src
           node --check wallet_src/app.js
-          python3 -m json.tool wallet_src/manifest.webmanifest >/dev/null
+          test -f wallet_src/android-native/app/src/main/assets/www/index.html
+          test -f wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F 'appassets.androidplatform.net/assets/www/index.html' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
+          if grep -Rqi 'Powered by Netlify' wallet_src/android-native/app/src/main/assets/www; then
+            echo "Netlify badge text found in the bundled app"
+            exit 1
+          fi
 
-      - name: Apply wallet fixes, remove Netlify badge in APK, and resize the gold icon
+      - name: Resize the gold launcher icon safely
         run: |
           python3 -m pip install --quiet pillow
           python3 - <<'PY'
           from pathlib import Path
-          from PIL import Image, ImageOps, ImageDraw
-          import re
+          from PIL import Image, ImageOps
 
           root = Path("wallet_src")
-          icon_source = root / "wallet-logo.png"
-          if not icon_source.exists():
-              raise SystemExit("The gold wallet logo from the supplied ZIP is missing.")
-          src = Image.open(icon_source).convert("RGBA")
-
-          # Adaptive icon safe zone: keep the complete signature well inside the launcher mask.
+          src = Image.open(root / "wallet-logo.png").convert("RGBA")
           foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
           fitted = ImageOps.contain(src, (286, 286), Image.Resampling.LANCZOS)
           foreground.alpha_composite(fitted, ((432-fitted.width)//2, (432-fitted.height)//2))
@@ -87,51 +58,14 @@ jobs:
           fg.parent.mkdir(parents=True, exist_ok=True)
           foreground.save(fg, optimize=True)
 
-          # Legacy launcher icons use a dark canvas and the same reduced, complete artwork.
           for density, size in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
               canvas = Image.new("RGBA", (size,size), (5,17,42,255))
               fitted = ImageOps.contain(src, (int(size*.72), int(size*.72)), Image.Resampling.LANCZOS)
-              canvas.alpha_composite(fitted, ((size-fitted.width)//2, (size-fitted.height)//2))
+              canvas.alpha_composite(fitted, ((size-fitted.width)//2, (size+fitted.height)//2))
               out = root / f"android-native/app/src/main/res/mipmap-{density}"
               out.mkdir(parents=True, exist_ok=True)
               canvas.save(out/"ic_launcher.png", optimize=True)
               canvas.save(out/"ic_launcher_round.png", optimize=True)
-
-          # Remove the hosting-injected Netlify badge only inside this Android WebView.
-          p = root / "android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt"
-          s = p.read_text()
-          lines = s.splitlines()
-          page_line = next((i for i, line in enumerate(lines) if "pageLoaded = true" in line), None)
-          if page_line is None:
-              raise SystemExit("Could not find pageLoaded callback in the supplied Android source.")
-          if page_line + 1 >= len(lines) or "hideNetlifyBadge()" not in lines[page_line + 1]:
-              lines.insert(page_line + 1, "                hideNetlifyBadge()")
-          s = "\n".join(lines) + "\n"
-          hook = "\n".join([
-              "    private fun hideNetlifyBadge() {",
-              "        val script = \"\"\"",
-              "            (function() {",
-              "              const selectors = ['#netlify-badge', '.netlify-badge', '[data-netlify-badge]', 'iframe[src*=\\\"netlify.com\\\"]', 'a[href*=\\\"netlify.com/badge\\\"]'];",
-              "              const removeBadge = () => document.querySelectorAll(selectors.join(',')).forEach(el => el.remove());",
-              "              removeBadge();",
-              "              if (!window.__raoNetlifyBadgeObserver && document.documentElement) {",
-              "                window.__raoNetlifyBadgeObserver = new MutationObserver(removeBadge);",
-              "                window.__raoNetlifyBadgeObserver.observe(document.documentElement, {childList:true,subtree:true});",
-              "              }",
-              "            })();",
-              "        \"\"\".trimIndent()",
-              "        web.evaluateJavascript(script, null)",
-              "    }",
-              "",
-          ]) + "\n"
-          anchor = "    override fun onStop() {"
-          if anchor not in s:
-              raise SystemExit("Could not find MainActivity lifecycle insertion point.")
-          s = s.replace(anchor, hook + anchor, 1)
-          p.write_text(s)
-
-          # Keep the original website untouched; the badge is hidden in the APK WebView only.
-          print("Applied account-delete backend companion, Android badge suppression, and safe-zone icon resize.")
           PY
 
       - name: Set up Java
@@ -152,8 +86,8 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
-        run: gradle -p wallet_src/android-native -PwalletUrl="${{ inputs.wallet_url || 'https://coruscating-pegasus-36261f.netlify.app/' }}" assembleDebug --stacktrace
+      - name: Build the self-contained Android APK
+        run: gradle -p wallet_src/android-native assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
