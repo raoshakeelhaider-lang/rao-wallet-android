@@ -62,8 +62,6 @@ s = once(s,
     "auth state")
 s = s.replace("$('login-otp-form')?.classList.add('hidden');if($('login-otp'))$('login-otp').value='';pendingLoginEmail='';", "")
 s = s.replace("$('login-otp-form')?.classList.add('hidden');", "")
-s = s.replace("window.__walletRequireReauth=false;", "")
-s = s.replace("window.walletRequireForegroundSignIn=async()=>{window.__walletRequireReauth=true;try{if(client)await client.auth.signOut()}finally{showAuth();say('auth-message','The app was minimized. Please sign in again to continue.')}};", "")
 
 a = s.index("$('login-form').addEventListener('submit',async e=>{")
 b = s.index("$('signup-form').addEventListener('submit',async e=>{", a)
