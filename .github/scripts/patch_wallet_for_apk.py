@@ -29,22 +29,29 @@ old_delete_request = """$('delete-account-request-otp')?.addEventListener('click
  finally{button.disabled=false}
 });
 """
-new_delete_request = """$('delete-account-request-otp')?.addEventListener('click',async()=>{
+new_delete_request = """let deleteOtpCooldownTimer=null;
+function startDeleteOtpCooldown(seconds=60){
+ clearInterval(deleteOtpCooldownTimer);
+ const send=$('delete-account-request-otp'),resend=$('delete-account-resend-otp');
+ let left=seconds;
+ if(send)send.disabled=true;if(resend)resend.disabled=true;
+ const tick=()=>{if(send)send.textContent=left>0?'Send code again in '+left+'s':'Send deletion verification code';if(resend)resend.textContent=left>0?'Resend Gmail code in '+left+'s':'Resend Gmail code';if(left<=0){clearInterval(deleteOtpCooldownTimer);if(send)send.disabled=false;if(resend)resend.disabled=false;}left--};
+ tick();deleteOtpCooldownTimer=setInterval(tick,1000);
+}
+$('delete-account-request-otp')?.addEventListener('click',async()=>{
  if(!client||!currentUser?.email)return say('delete-account-message','Please sign in again before requesting account deletion.');
  if(!confirm('Send a one-time deletion code to '+currentUser.email+'? Your account will not be deleted yet.'))return;
  const button=$('delete-account-request-otp'),form=$('delete-account-form'),input=$('delete-account-otp'),submit=$('delete-account-submit');
  form.classList.remove('hidden');input.value='';submit.disabled=true;button.disabled=true;
  say('delete-account-message','Sending Gmail verification code… The code field is now visible.');
- try{const {error}=await client.auth.signInWithOtp({email:currentUser.email,options:{shouldCreateUser:false}});if(error)throw error;submit.disabled=false;input.focus();say('delete-account-message','Gmail code requested. Check Inbox and Spam, then enter the six-digit code below.');}
- catch(e){say('delete-account-message','The code could not be sent: '+(e.message||'Unknown error')+'. The code field remains visible; wait 30 seconds and use Resend Gmail code.');}
- finally{button.disabled=false}
+ try{const {error}=await client.auth.signInWithOtp({email:currentUser.email,options:{shouldCreateUser:false}});if(error)throw error;submit.disabled=false;input.focus();say('delete-account-message','Gmail code requested. Check Inbox and Spam, then enter the six-digit code below.');startDeleteOtpCooldown(60);}
+ catch(e){say('delete-account-message','The code could not be sent: '+(e.message||'Unknown error')+'. Wait before requesting another code.');startDeleteOtpCooldown(60);}
 });
 $('delete-account-resend-otp')?.addEventListener('click',async()=>{
  if(!client||!currentUser?.email)return;
  const resend=$('delete-account-resend-otp'),submit=$('delete-account-submit');resend.disabled=true;submit.disabled=true;
- try{const {error}=await client.auth.signInWithOtp({email:currentUser.email,options:{shouldCreateUser:false}});if(error)throw error;submit.disabled=false;$('delete-account-otp').focus();say('delete-account-message','A fresh Gmail code was requested. Check Inbox and Spam.');}
- catch(e){say('delete-account-message','Resend failed: '+(e.message||'Unknown error')+'. Wait 30 seconds before trying again.');}
- finally{resend.disabled=false}
+ try{const {error}=await client.auth.signInWithOtp({email:currentUser.email,options:{shouldCreateUser:false}});if(error)throw error;submit.disabled=false;$('delete-account-otp').focus();say('delete-account-message','A fresh Gmail code was requested. Check Inbox and Spam.');startDeleteOtpCooldown(60);}
+ catch(e){say('delete-account-message','Resend failed: '+(e.message||'Unknown error')+'. Wait before trying again.');startDeleteOtpCooldown(60);}
 });
 """
 s = once(s, old_delete_request, new_delete_request, "self-delete OTP request and resend flow")
