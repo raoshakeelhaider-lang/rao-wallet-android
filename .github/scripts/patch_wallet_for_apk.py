@@ -1,3 +1,4 @@
+# Verified wallet fixes: account OTP cooldown, Android file picker, and file actions.
 #!/usr/bin/env python3
 from pathlib import Path
 import re, shutil, sys
