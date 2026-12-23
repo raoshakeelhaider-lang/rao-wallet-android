@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import re, shutil, sys
+
+if len(sys.argv) != 2:
+    raise SystemExit("Usage: patch_wallet_for_apk.py <source-root>")
+root = Path(sys.argv[1]).resolve()
+app = root / "app.js"
+html = root / "index.html"
+main = root / "android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt"
+gradle = root / "android-native/app/build.gradle.kts"
+for p in (app, html, main, gradle):
+    if not p.is_file():
+        raise SystemExit("Missing required source: " + str(p))
+
+def once(src, old, new, label):
+    n = src.count(old)
+    if n != 1:
+        raise SystemExit("Expected one " + label + "; found " + str(n))
+    return src.replace(old, new, 1)
+
+s = app.read_text()
+s = once(s,
+    "let currentUser=null,activeFolder='photos',idleTimer=null,adminMode=false,signupEmail='',pendingLoginEmail='',pageStack=['home'],pendingFolder=null,pinMode='verify';",
+    "let currentUser=null,activeFolder='photos',idleTimer=null,adminMode=false,signupEmail='',signupOtpType='signup',pageStack=['home'],pendingFolder=null,pinMode='verify';",
+    "auth state")
+s = s.replace("$('login-otp-form')?.classList.add('hidden');if($('login-otp'))$('login-otp').value='';pendingLoginEmail='';", "")
+s = s.replace("$('login-otp-form')?.classList.add('hidden');", "")
+s = s.replace("window.__walletRequireReauth=false;", "")
+s = s.replace("window.walletRequireForegroundSignIn=async()=>{window.__walletRequireReauth=true;try{if(client)await client.auth.signOut()}finally{showAuth();say('auth-message','The app was minimized. Please sign in again to continue.')}};", "")
+
+a = s.index("$('login-form').addEventListener('submit',async e=>{")
+b = s.index("$('signup-form').addEventListener('submit',async e=>{", a)
+s = s[:a] + """$('login-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(!client)return say('auth-message','Supabase could not be initialized.');
+ const email=$('login-email').value.trim(),password=$('login-password').value;
+ say('auth-message','Checking your password…');
+ const {data,error}=await client.auth.signInWithPassword({email,password});
+ if(error)return say('auth-message',friendlyAuthError(error));
+ $('login-email').value='';$('login-password').value='';if(!currentUser)showWallet(data.user);
+});
+""" + s[b:]
+
+a = s.index("$('signup-form').addEventListener('submit',async e=>{")
+b = s.index("$('otp-form').addEventListener('submit',async e=>{", a)
+s = s[:a] + """$('signup-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(!client)return say('auth-message','Supabase could not be initialized.');
+ const password=$('signup-password').value;
+ if(password.length<8||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)||!/[\\W_]/.test(password))return say('auth-message','Use at least 8 characters with uppercase, lowercase, a number and a symbol.');
+ signupEmail=$('signup-email').value.trim();signupOtpType='signup';
+ const {data,error}=await client.auth.signUp({email:signupEmail,password,options:{data:{display_name:$('signup-name').value.trim(),mobile_number:$('signup-phone').value.trim()}}});
+ if(error)return say('auth-message',friendlyAuthError(error));
+ if(data?.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){signupEmail='';return say('auth-message','An account with this email already exists. Please sign in, or use Forgot password? if you cannot access it.');}
+ if(!data?.user)return say('auth-message','Account creation could not be confirmed. Please try again.');
+ if(data.session){
+  signupOtpType='email';
+  const {error:signOutError}=await client.auth.signOut();
+  if(signOutError)return say('auth-message','Account created, but the temporary session could not be closed. Please try again.');
+  const {error:otpError}=await client.auth.signInWithOtp({email:signupEmail,options:{shouldCreateUser:false}});
+  if(otpError){$('signup-form').classList.add('hidden');$('otp-form').classList.remove('hidden');fillOtpDigits('');say('auth-message','Account created, but the email code could not be sent. Use Resend code after a short wait. '+friendlyAuthError(otpError));$('otp-resend').disabled=false;return;}
+ }
+ $('signup-form').classList.add('hidden');fillOtpDigits('');$('otp-form').classList.remove('hidden');
+ say('auth-message','A six-digit code was requested. Check your email inbox and spam folder.');startOtpResendCooldown(60);$('signup-otp')?.focus();
+});
+""" + s[b:]
+
+s = once(s, "client.auth.verifyOtp({email:signupEmail,token,type:'signup'})",
+         "client.auth.verifyOtp({email:signupEmail,token,type:signupOtpType})", "signup OTP verify")
+old = "$('otp-resend').addEventListener('click',async()=>{if(!signupEmail)return;fillOtpDigits('');const button=$('otp-resend');button.disabled=true;const {error}=await client.auth.resend({type:'signup',email:signupEmail});if(error){say('auth-message',friendlyAuthError(error));startOtpResendCooldown(60)}else{say('auth-message','A new verification code was requested. Check your inbox and spam folder.');startOtpResendCooldown(60)}});"
+new = "$('otp-resend').addEventListener('click',async()=>{if(!signupEmail)return;fillOtpDigits('');const button=$('otp-resend');button.disabled=true;const result=signupOtpType==='signup'?await client.auth.resend({type:'signup',email:signupEmail}):await client.auth.signInWithOtp({email:signupEmail,options:{shouldCreateUser:false}});if(result.error){say('auth-message',friendlyAuthError(result.error));startOtpResendCooldown(60)}else{say('auth-message','A new verification code was requested. Check your inbox and spam folder.');startOtpResendCooldown(60)}});"
+s = once(s, old, new, "signup OTP resend")
+
+start = s.index(" try{const result=await callAdminFunction({action:'delete_user',user_id:userId});", s.index("async function deleteAdminUser"))
+end = s.index(" }catch(err)", start)
+admin_block = """ try{const {data,error}=await client.functions.invoke('wallet-admin-delete-user',{body:{user_id:userId}});if(error)throw new Error(await functionErrorMessage(error));if(data?.error)throw new Error(data.error);if(!data?.success||!data?.deleted||data?.user_id!==userId)throw new Error(data?.message||'The server did not confirm deletion of the selected account.');
+  if($('admin-account-view')&&!$('admin-account-view').classList.contains('hidden'))closeAccountSheet(true);
+  say('admin-quota-message','Account deleted. '+Number(data.files_removed||0)+' stored file(s) removed.');adminUsersPage=1;await loadAdminUsers();loadAdminDashboard();loadAdminReports();
+"""
+s = s[:start] + admin_block + s[end:]
+
+s = s.replace("{redirectTo:location.href.split('#')[0]}", "{redirectTo:'https://coruscating-pegasus-36261f.netlify.app/'}")
+lines = s.splitlines()
+for i, line in enumerate(lines):
+    if line.startswith("if(client){client.auth.getSession()"):
+        lines[i] = "if(client){client.auth.getSession().then(({data})=>{if(data.session&&!hasAuthCallback&&!currentUser)showWallet(data.session.user)});client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){showPasswordRecovery();return}if(event==='SIGNED_OUT')showAuth();else if(session?.user&&!currentUser&&!hasAuthCallback)showWallet(session.user)})}else say('auth-message',SUPABASE_CONFIGURED?'Supabase client unavailable. Check internet connection.':'Connect a separate Testing Supabase project in app.js before using this Testing Copy. Production backend is intentionally disconnected.')"
+        break
+else:
+    raise SystemExit("Auth session restoration handler not found")
+app.write_text("\n".join(lines) + "\n")
+
+h = html.read_text()
+h, n = re.subn(r'<form id="login-otp-form" class="auth-form hidden">.*?</form>', "", h, count=1)
+if n != 1:
+    raise SystemExit("Could not remove obsolete login OTP form")
+for old, new in [
+    ('href="/manifest.webmanifest"', 'href="manifest.webmanifest"'),
+    ('href="/icon-192.png"', 'href="icon-192.png"'),
+    ('href="/icon-512.png"', 'href="icon-512.png"'),
+    ('src="/wallet-logo.png"', 'src="wallet-logo.png"'),
+]:
+    h = h.replace(old, new)
+h, n = re.subn(r'<script>if\("serviceWorker" in navigator\).*?</script>', "", h)
+if n != 1:
+    raise SystemExit("Could not remove website service worker registration")
+html.write_text(h)
+
+main.write_text("""package com.raosignature.wallet
+
+import android.os.Bundle
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.appcompat.app.AppCompatActivity
+import androidx.webkit.WebViewAssetLoader
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var web: WebView
+    private lateinit var assetLoader: WebViewAssetLoader
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
+        web = WebView(this)
+        setContentView(web)
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.settings.allowFileAccess = false
+        web.settings.allowContentAccess = false
+        web.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
+                assetLoader.shouldInterceptRequest(request.url)
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val uri = request.url
+                return uri.scheme != "https" || uri.host != "appassets.androidplatform.net"
+            }
+        }
+        web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
+    }
+
+    @Deprecated("Deprecated in Android API")
+    override fun onBackPressed() {
+        if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
+    }
+}
+""")
+
+gradle.write_text("""plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
+
+android {
+    namespace = "com.raosignature.wallet"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "com.raosignature.wallet"
+        minSdk = 30
+        targetSdk = 35
+        versionCode = 2
+        versionName = "1.1.0"
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.webkit:webkit:1.12.1")
+}
+""")
+
+assets = root / "android-native/app/src/main/assets/www"
+if assets.exists():
+    shutil.rmtree(assets)
+assets.mkdir(parents=True)
+names = ["index.html","app.js","style.css","manifest.webmanifest","terms.html",
+         "wallet-logo.png","icon-192.png","icon-512.png","icon-maskable-192.png",
+         "icon-maskable-512.png","service-worker.js"]
+for name in names:
+    src = root / name
+    if src.is_file():
+        shutil.copy2(src, assets / name)
+for name in ("index.html","app.js","style.css","wallet-logo.png"):
+    if not (assets / name).is_file():
+        raise SystemExit("Bundled asset missing: " + name)
+if "netlify" in (assets / "index.html").read_text().lower():
+    raise SystemExit("Netlify reference found in bundled index.html")
+print("Bundled wallet assets locally; APK no longer loads a Netlify-hosted page.")
