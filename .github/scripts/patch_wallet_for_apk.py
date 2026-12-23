@@ -87,18 +87,6 @@ for i, line in enumerate(lines):
 else:
     raise SystemExit("Auth session restoration handler not found")
 
-# Route file move/restore/permanent-delete through a service-authorized endpoint.
-old_trash = "const trashPath=`${currentUser.id}/trash/${folder}/${Date.now()}__${f.name}`;const {error:delError}=await client.storage.from('wallet-files').move(path,trashPath);if(delError)alert(delError.message);else{await loadFiles();await refreshStorage();logWalletActivity('file_trashed',{folder,name:f.name})}"
-new_trash = "const {data,error}=await client.functions.invoke('wallet-file-actions',{body:{action:'move_to_trash',folder,name:f.name}});if(error)throw new Error(await functionErrorMessage(error));if(!data?.success)throw new Error(data?.error||'The file could not be moved to the Recycle Bin.');await loadFiles();await refreshStorage();logWalletActivity('file_trashed',{folder,name:f.name})"
-s = once(s, old_trash, new_trash, "file trash action")
-old_restore = "let dest=`${currentUser.id}/${folder}/${original}`;let {error}=await client.storage.from('wallet-files').move(from,dest);\n   if(error&&/exist|duplicate/i.test(error.message||'')){dest=`${currentUser.id}/${folder}/${Date.now()}-0-${original}`;({error}=await client.storage.from('wallet-files').move(from,dest))}\n   if(error){restore.disabled=false;return recycleMessage('Restore failed: '+error.message)}"
-new_restore = "const {data,error}=await client.functions.invoke('wallet-file-actions',{body:{action:'restore',folder,name:f.name}});if(error)throw new Error(await functionErrorMessage(error));if(!data?.success)throw new Error(data?.error||'The file could not be restored.');"
-s = once(s, old_restore, new_restore, "file restore action")
-old_remove = "const {error}=await client.storage.from('wallet-files').remove([from]);if(error){remove.disabled=false;return recycleMessage('Delete failed: '+error.message)}"
-new_remove = "const {data,error}=await client.functions.invoke('wallet-file-actions',{body:{action:'permanent_delete',folder,name:f.name}});if(error)throw new Error(await functionErrorMessage(error));if(!data?.success||!data?.deleted)throw new Error(data?.error||'The file could not be permanently deleted.');"
-s = once(s, old_remove, new_remove, "permanent file delete action")
-
-
 # Use the server-side storage service role for folder Trash, Restore and permanent Delete.
 old_trash = "const trashPath=`${currentUser.id}/trash/${folder}/${Date.now()}__${f.name}`;const {error:delError}=await client.storage.from('wallet-files').move(path,trashPath);if(delError)alert(delError.message);else{await loadFiles();await refreshStorage();logWalletActivity('file_trashed',{folder,name:f.name})}"
 new_trash = "try{const {data,error}=await client.functions.invoke('wallet-file-actions',{body:{action:'move_to_trash',folder,name:f.name}});if(error)throw new Error(await functionErrorMessage(error));if(!data?.success)throw new Error(data?.error||'Move to Recycle Bin failed.');await loadFiles();await refreshStorage();logWalletActivity('file_trashed',{folder,name:f.name})}catch(err){alert('Move to Recycle Bin failed: '+(err.message||'Unknown error'))}"
