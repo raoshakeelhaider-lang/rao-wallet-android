@@ -20,6 +20,34 @@ def once(src, old, new, label):
     return src.replace(old, new, 1)
 
 s = app.read_text()
+old_delete_request = """$('delete-account-request-otp')?.addEventListener('click',async()=>{
+ if(!client||!currentUser?.email)return say('delete-account-message','Please sign in again before requesting account deletion.');
+ if(!confirm('Send a one-time deletion code to '+currentUser.email+'? Your account will not be deleted yet.'))return;
+ const button=$('delete-account-request-otp');button.disabled=true;say('delete-account-message','Sending Gmail verification code…');
+ try{const {error}=await client.auth.signInWithOtp({email:currentUser.email,options:{shouldCreateUser:false}});if(error)throw error;$('delete-account-form').classList.remove('hidden');say('delete-account-message','A verification code was requested. Check your email and enter the six-digit code.');}
+ catch(e){say('delete-account-message','Could not send verification code: '+(e.message||'Unknown error'));}
+ finally{button.disabled=false}
+});
+"""
+new_delete_request = """$('delete-account-request-otp')?.addEventListener('click',async()=>{
+ if(!client||!currentUser?.email)return say('delete-account-message','Please sign in again before requesting account deletion.');
+ if(!confirm('Send a one-time deletion code to '+currentUser.email+'? Your account will not be deleted yet.'))return;
+ const button=$('delete-account-request-otp'),form=$('delete-account-form'),input=$('delete-account-otp'),submit=$('delete-account-submit');
+ form.classList.remove('hidden');input.value='';submit.disabled=true;button.disabled=true;
+ say('delete-account-message','Sending Gmail verification code… The code field is now visible.');
+ try{const {error}=await client.auth.signInWithOtp({email:currentUser.email,options:{shouldCreateUser:false}});if(error)throw error;submit.disabled=false;input.focus();say('delete-account-message','Gmail code requested. Check Inbox and Spam, then enter the six-digit code below.');}
+ catch(e){say('delete-account-message','The code could not be sent: '+(e.message||'Unknown error')+'. The code field remains visible; wait 30 seconds and use Resend Gmail code.');}
+ finally{button.disabled=false}
+});
+$('delete-account-resend-otp')?.addEventListener('click',async()=>{
+ if(!client||!currentUser?.email)return;
+ const resend=$('delete-account-resend-otp'),submit=$('delete-account-submit');resend.disabled=true;submit.disabled=true;
+ try{const {error}=await client.auth.signInWithOtp({email:currentUser.email,options:{shouldCreateUser:false}});if(error)throw error;submit.disabled=false;$('delete-account-otp').focus();say('delete-account-message','A fresh Gmail code was requested. Check Inbox and Spam.');}
+ catch(e){say('delete-account-message','Resend failed: '+(e.message||'Unknown error')+'. Wait 30 seconds before trying again.');}
+ finally{resend.disabled=false}
+});
+"""
+s = once(s, old_delete_request, new_delete_request, "self-delete OTP request and resend flow")
 s = once(s,
     "let currentUser=null,activeFolder='photos',idleTimer=null,adminMode=false,signupEmail='',pendingLoginEmail='',pageStack=['home'],pendingFolder=null,pinMode='verify';",
     "let currentUser=null,activeFolder='photos',idleTimer=null,adminMode=false,signupEmail='',signupOtpType='signup',pageStack=['home'],pendingFolder=null,pinMode='verify';",
@@ -101,6 +129,7 @@ s = once(s, old_remove, new_remove, "permanent file Delete action")
 app.write_text("\n".join(lines) + "\n")
 
 h = html.read_text()
+h = once(h, '<button id="delete-account-submit"', '<button id="delete-account-resend-otp" class="secondary-btn" type="button">Resend Gmail code</button><button id="delete-account-submit"', "self-delete resend button")
 h, n = re.subn(r'<form id="login-otp-form" class="auth-form hidden">.*?</form>', "", h, count=1)
 if n != 1:
     raise SystemExit("Could not remove obsolete login OTP form")
