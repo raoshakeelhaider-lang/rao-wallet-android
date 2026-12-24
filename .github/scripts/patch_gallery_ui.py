@@ -52,7 +52,8 @@ render="""async function renderFilesPage(){
  list.onscroll=()=>{if(!busy&&!done&&list.scrollTop+list.clientHeight>=list.scrollHeight-260)loadMore()};
  await loadMore();
 }
-"""s=s[:a]+render+s[b:]
+"""
+s=s[:a]+render+s[b:]
 a=s.find("function buildFileRow("); b=s.find("// ---- Recycle Bin",a)
 if a<0 or b<0: raise SystemExit("File row/recycle boundary not found")
 row="""function buildFileRow(folder,f,path,url){
