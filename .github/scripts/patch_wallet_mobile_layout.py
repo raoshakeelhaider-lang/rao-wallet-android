@@ -228,4 +228,53 @@ styles += """
 
 """
 css.write_text(styles, encoding="utf-8")
+
+/* Correct the eight responsive failures: the generic page overflow:hidden
+   rule was overriding the page scrollers. Keep each page bounded to the
+   viewport, but allow its own content to scroll above the fixed nav. */
+styles += """
+@media (max-width: 760px) {
+  main > #storage-page,
+  main > #security-page,
+  main > #settings-page,
+  main > #about-page,
+  main > #admin-page {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important;
+  }
+  #storage-page > .content-card,
+  #security-page > .content-card,
+  #settings-page > .content-card,
+  #about-page > .content-card {
+    display: block !important;
+    flex: none !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+  }
+  #admin-page .admin-category-panels,
+  #admin-page .admin-category-panel {
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  #admin-page .admin-stats {
+    position: relative !important;
+    width: 100% !important;
+  }
+}
+""";
 print("Applied stable mobile contacts, gallery and navigation layout.")
