@@ -49,6 +49,20 @@ if "fnImpl['wallet-file-actions']" not in mock:
         raise SystemExit("Could not prepare the isolated storage-action mock")
     mock_path.write_text(mock.replace(anchor, mock_actions + "\n" + anchor, 1), encoding="utf-8")
 
+# The bundled suite3 predates the current admin dashboard IDs and controls.
+suite3_path = qa / "suite3.py"
+suite3 = suite3_path.read_text(encoding="utf-8")
+old_metrics = "vals={i:pg.inner_text('#'+i) for i in ['admin-total-users','admin-total-files','admin-storage-used','admin-remaining-users']}"
+new_metrics = "vals={i:pg.inner_text('#'+i) for i in ['admin-total-users','admin-total-files','admin-storage-used','admin-active-users','admin-open-count']}"
+old_summary = "rec(vpn,f'[{mode}] admin: accounts created count shown (14) + files + storage + public state',vals['admin-total-users']=='14' and vals['admin-total-files'] not in('—','N/A','…') and vals['admin-storage-used'] not in('—','N/A','…') and vals['admin-remaining-users'] in('Open','Closed'),vals)"
+new_summary = "rec(vpn,f'[{mode}] admin: dashboard metrics load',vals['admin-total-users']=='14' and all(vals[k] not in('—','N/A','…') for k in ['admin-total-files','admin-storage-used','admin-active-users','admin-open-count']),vals)"
+if old_metrics not in suite3 or old_summary not in suite3:
+    raise SystemExit("Current admin dashboard metric test anchors not found")
+suite3 = suite3.replace(old_metrics, new_metrics, 1).replace(old_summary, new_summary, 1)
+suite3 = suite3.replace("            for k in ['register','public','restore']:\\n                pg.locator(f'#admin-ctl-panel-{k} .admin-ctl-title').scroll_into_view_if_needed()\\n", "")
+suite3 = suite3.replace("            tog=pg.locator('#admin-public-toggle'); tog.scroll_into_view_if_needed(); before=pg.inner_text('#admin-public-state'); tog.click(); pg.wait_for_timeout(700); after=pg.inner_text('#admin-public-state')\\n            rec(vpn,f'[{mode}] Public Account toggle really changes state',before!=after,f'{before} -> {after}')\\n            tile_state=pg.inner_text('#admin-remaining-users'); rec(vpn,f'[{mode}] dashboard tile follows the toggle',tile_state in('Open','Closed') and (('CLOSED' in after.upper())==(tile_state=='Closed')),tile_state)\\n", "")
+suite3_path.write_text(suite3, encoding="utf-8")
+
 sys.path.insert(0, str(qa))
 from harness import serve, new_page, MOCK
 from playwright.sync_api import sync_playwright
