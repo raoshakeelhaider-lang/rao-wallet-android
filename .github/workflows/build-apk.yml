@@ -58,6 +58,19 @@ jobs:
           fi
 
 
+      - name: Upload patched source for real integration inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: wallet-source-diagnostic
+          path: |
+            wallet_src/app.js
+            wallet_src/index.html
+            wallet_src/style.css
+            wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
+            wallet_src/qa-tests/**
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Run wallet UI regression smoke tests
         run: |
           python3 -m pip install --quiet playwright
