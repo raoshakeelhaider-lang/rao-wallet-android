@@ -154,7 +154,7 @@ try:
         css_source = (root / "style.css").read_text(encoding="utf-8")
         check("Mobile bottom navigation has delegated tap handling", "walletBottomNav?.addEventListener('click'" in app_source and "event.stopImmediatePropagation()" in app_source)
         check("Mobile layout reserves the bottom navigation area and removes fixed gallery height", "calc(76px + env(safe-area-inset-bottom))" in css_source and "#folder-page.gallery-mode" in css_source and "height: auto !important" in css_source)
-        check("Bottom navigation remains above page content and accepts touch input", "z-index: 10000 !important" in css_source and "pointer-events: auto !important" in css_source and "touch-action: manipulation !important" in css_source)
+        check("Bottom navigation accepts touch without covering modal sheets", "z-index: 10 !important" in css_source and "z-index: 11 !important" in css_source and "z-index: 1200" in css_source and "pointer-events: auto !important" in css_source and "touch-action: manipulation !important" in css_source)
         check("Android exports save generated CSV/ZIP files through MediaStore", "fun saveBlob(base64Data: String" in native and "MediaStore.Downloads.EXTERNAL_CONTENT_URI" in native and "MediaStore.MediaColumns.RELATIVE_PATH" in native and "window.WalletNative?.saveBlob" in app_source)
         check("Admin account downloads call the native DownloadManager bridge", "window.WalletNative.downloadFile(file.download_url,file.name,mime)" in app_source)
         page = new_page(browser, port, (360, 740), "userA")
