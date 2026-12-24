@@ -229,10 +229,10 @@ styles += """
 """
 css.write_text(styles, encoding="utf-8")
 
+styles += """
 /* Correct the eight responsive failures: the generic page overflow:hidden
    rule was overriding the page scrollers. Keep each page bounded to the
    viewport, but allow its own content to scroll above the fixed nav. */
-styles += """
 @media (max-width: 760px) {
   main > #storage-page,
   main > #security-page,
