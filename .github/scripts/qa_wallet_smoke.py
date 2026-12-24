@@ -62,7 +62,7 @@ suite3 = suite3.replace(old_metrics, new_metrics, 1).replace(old_summary, new_su
 suite3 = suite3.replace("            for k in ['register','public','restore']:\n                pg.locator(f'#admin-ctl-panel-{k} .admin-ctl-title').scroll_into_view_if_needed()\n", "")
 suite3 = suite3.replace("            tog=pg.locator('#admin-public-toggle'); tog.scroll_into_view_if_needed(); before=pg.inner_text('#admin-public-state'); tog.click(); pg.wait_for_timeout(700); after=pg.inner_text('#admin-public-state')\n            rec(vpn,f'[{mode}] Public Account toggle really changes state',before!=after,f'{before} -> {after}')\n            tile_state=pg.inner_text('#admin-remaining-users'); rec(vpn,f'[{mode}] dashboard tile follows the toggle',tile_state in('Open','Closed') and (('CLOSED' in after.upper())==(tile_state=='Closed')),tile_state)\n", "")
 old_view = """            btn=pg.locator('#admin-users .view-account-btn').nth(1); btn.scroll_into_view_if_needed(); btn.click(); pg.wait_for_timeout(1000)
-            txt=pg.inner_text('#admin-account-view'); rec(vpn,f'[{mode}] View Account shows that user only',('A-Ali Khan' in txt or 'A-photo' in txt) and 'B-Bob' not in txt and 'B-secret' not in txt,txt[:80].replace('\\n',' | '))
+            txt=pg.inner_text('#admin-account-view'); rec(vpn,f'[{mode}] View Account shows that user only',('A-Ali Khan' in txt or 'A-photo' in txt) and 'B-Bob' not in txt and 'B-secret' not in txt,txt[:80].replace('\n',' | '))
 """
 new_view = """            try:
                 pg.wait_for_function("document.querySelectorAll('#admin-users .view-account-btn').length>=2", timeout=10000)
@@ -70,7 +70,7 @@ new_view = """            try:
                 pg.wait_for_timeout(200)
                 btn=pg.locator('#admin-users .view-account-btn').nth(1); btn.click(force=True); pg.wait_for_timeout(1000)
                 txt=pg.inner_text('#admin-account-view')
-                rec(vpn,f'[{mode}] View Account shows that user only',('A-Ali Khan' in txt or 'A-photo' in txt) and 'B-Bob' not in txt and 'B-secret' not in txt,txt[:80].replace('\\n',' | '))
+                rec(vpn,f'[{mode}] View Account shows that user only',('A-Ali Khan' in txt or 'A-photo' in txt) and 'B-Bob' not in txt and 'B-secret' not in txt,txt[:80].replace('\n',' | '))
             except Exception as exc:
                 rec(vpn,f'[{mode}] View Account shows that user only',False,str(exc))
 """
