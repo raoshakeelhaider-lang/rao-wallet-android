@@ -92,7 +92,7 @@ suite2_lines = [
     if "rec('quota constants in SQL'" in line else line
     for line in suite2_lines
 ]
-suite2 = "\\n".join(suite2_lines) + "\\n"
+suite2 = chr(10).join(suite2_lines) + chr(10)
 if "if bad: raise SystemExit(1)" not in suite2:
     suite2 += "if bad: raise SystemExit(1)" + chr(10)
 suite2_path.write_text(suite2, encoding="utf-8")
