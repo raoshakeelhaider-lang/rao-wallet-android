@@ -33,7 +33,7 @@ render="""async function renderFilesPage(){
  const loadMore=async()=>{
   if(busy||done||rt!==filesRenderToken||folder!==activeFolder)return;
   busy=true;
-  const batch=all.slice(nextIndex,nextIndex+24);
+  const batch=all.slice(nextIndex,nextIndex+16);
   try{
    const rows=await Promise.all(batch.map(async f=>{
     const path=currentUser.id+'/'+folder+'/'+f.name;
