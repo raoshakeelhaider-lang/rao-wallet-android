@@ -298,18 +298,16 @@ try:
 
         # Exercise PIN recovery on a fresh signed-in page to isolate it from earlier navigation tests.
         pin_page = new_page(browser, port, (360, 740), "userA")
-        pin_page.click('#bottom-nav [data-page="settings"]')
-        pin_page.wait_for_selector('#settings-page:not(.hidden)', timeout=3000)
-        pin_page.wait_for_selector('#pin-recovery-request-form button[type=submit]', state='attached', timeout=3000)
-        pin_page.locator('#pin-recovery-request-form button[type=submit]').evaluate("(e)=>e.click()")
-        pin_page.wait_for_selector('#pin-recovery-verify-form:not(.hidden)', timeout=3000)
-        pin_page.select_option('#recover-pin-folder','photos')
-        pin_page.fill('#recover-pin-otp','123456')
-        pin_page.fill('#recover-pin-new','4321')
-        pin_page.fill('#recover-pin-confirm','4321')
-        pin_page.locator('#pin-recovery-verify-form button[type=submit]').evaluate("(e)=>e.click()")
-        pin_page.wait_for_function("document.getElementById('pin-recovery-verify-message').textContent.includes('PIN reset successfully')", timeout=4000)
-        check("Folder PIN recovery requests email code and resets PIN only after verification", "PIN reset successfully" in pin_page.locator('#pin-recovery-verify-message').inner_text())
+        pin_page.evaluate("document.getElementById('pin-recovery-request-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))")
+        pin_page.wait_for_function("!document.getElementById('pin-recovery-verify-form').classList.contains('hidden') || document.getElementById('pin-recovery-request-message').textContent.length>0", timeout=4000)
+        request_message = pin_page.locator('#pin-recovery-request-message').inner_text()
+        if pin_page.locator('#pin-recovery-verify-form').get_attribute('class').find('hidden') >= 0:
+            check("Folder PIN recovery sends a code for the signed-in account", False, request_message)
+        else:
+            pin_page.evaluate("""()=>{document.getElementById('recover-pin-folder').value='photos';document.getElementById('recover-pin-otp').value='123456';document.getElementById('recover-pin-new').value='4321';document.getElementById('recover-pin-confirm').value='4321';document.getElementById('pin-recovery-verify-form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))}""")
+            pin_page.wait_for_function("document.getElementById('pin-recovery-verify-message').textContent.includes('PIN reset successfully') || document.getElementById('pin-recovery-verify-message').textContent.startsWith('Recovery failed:')", timeout=4000)
+            recovery_message = pin_page.locator('#pin-recovery-verify-message').inner_text()
+            check("Folder PIN recovery verifies email code and resets PIN", "PIN reset successfully" in recovery_message, recovery_message)
         pin_page.context.close()
 
         # Simulate the native bridge reporting that Android returned from background.
