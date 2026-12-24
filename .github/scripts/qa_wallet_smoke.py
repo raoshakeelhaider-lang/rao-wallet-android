@@ -151,7 +151,9 @@ try:
         # Upload from the phone file input.
         page.click('#bottom-nav [data-page="home"]')
         open_folder(page, "videos")
-        page.locator("#file-input").set_input_files({
+        with page.expect_file_chooser() as chooser_info:
+            page.click("#folder-add-fab")
+        chooser_info.value.set_files({
             "name": "smoke-upload.mp4",
             "mimeType": "video/mp4",
             "buffer": b"wallet-smoke-test",
