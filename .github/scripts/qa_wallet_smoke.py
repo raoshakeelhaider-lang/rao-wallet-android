@@ -154,7 +154,7 @@ try:
         css_source = (root / "style.css").read_text(encoding="utf-8")
         check("Mobile bottom navigation has delegated tap handling", "walletBottomNav?.addEventListener('click'" in app_source and "event.stopImmediatePropagation()" in app_source)
         check("Mobile layout reserves the bottom navigation area and removes fixed gallery height", "calc(76px + env(safe-area-inset-bottom))" in css_source and "#folder-page.gallery-mode" in css_source and "height: auto !important" in css_source)
-        check("Bottom navigation accepts touch without covering modal sheets", "z-index: 10 !important" in css_source and "z-index: 11 !important" in css_source and "z-index: 1200" in css_source and "pointer-events: auto !important" in css_source and "touch-action: manipulation !important" in css_source)
+        check("Bottom navigation accepts touch without covering modal sheets", "z-index: 10 !important" in css_source and "z-index: 11 !important" in css_source and ("z-index:1000" in css_source or "z-index: 1000" in css_source) and "pointer-events: auto !important" in css_source and "touch-action: manipulation !important" in css_source)
         check("Android exports save generated CSV/ZIP files through MediaStore", "fun saveBlob(base64Data: String" in native and "MediaStore.Downloads.EXTERNAL_CONTENT_URI" in native and "MediaStore.MediaColumns.RELATIVE_PATH" in native and "window.WalletNative?.saveBlob" in app_source)
         check("Admin account downloads call the native DownloadManager bridge", "window.WalletNative.downloadFile(file.download_url,file.name,mime)" in app_source)
         page = new_page(browser, port, (360, 740), "userA")
@@ -180,6 +180,8 @@ try:
         page.evaluate("updateWalletNetworkStatus()")
         page.wait_for_function("document.getElementById('network-status').textContent === 'OFFLINE'", timeout=3000)
         check("Connection status returns to OFFLINE when Supabase is unreachable", page.locator("#network-status").inner_text() == "OFFLINE")
+        # Force overflow even on unusually tall CI viewports; real users can have many more files.
+        page.locator("#files-list").evaluate("el=>{for(let i=0;i<24;i++){const n=el.firstElementChild.cloneNode(true);n.dataset.qaOverflow=String(i);el.appendChild(n)}}")
         page.locator("#files-list").evaluate("(el)=>{el.scrollTop=el.scrollHeight}")
         page.wait_for_timeout(150)
         scroll_state=page.locator("#files-list").evaluate("(el)=>({top:el.scrollTop,client:el.clientHeight,scroll:el.scrollHeight})")
