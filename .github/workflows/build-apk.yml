@@ -33,9 +33,29 @@ jobs:
           python3 .github/scripts/patch_gallery_ui.py wallet_src
           python3 .github/scripts/patch_wallet_runtime.py wallet_src
           python3 .github/scripts/patch_wallet_final.py wallet_src
+          mkdir -p wallet_src/vendor wallet_src/android-native/app/src/main/assets/www/vendor
+          curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2' -o wallet_src/vendor/supabase.min.js
+          curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' -o wallet_src/vendor/jszip.min.js
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("wallet_src/index.html")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", "vendor/supabase.min.js")
+          s = s.replace("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js", "vendor/jszip.min.js")
+          if "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" in s or "https://cdn.jsdelivr.net/npm/jszip@3.10.1" in s:
+              raise SystemExit("External runtime library reference remains in the Android HTML")
+          p.write_text(s, encoding="utf-8")
+          PY
           cp wallet_src/app.js wallet_src/android-native/app/src/main/assets/www/app.js
           cp wallet_src/index.html wallet_src/android-native/app/src/main/assets/www/index.html
           cp wallet_src/style.css wallet_src/android-native/app/src/main/assets/www/style.css
+          cp -a wallet_src/vendor/. wallet_src/android-native/app/src/main/assets/www/vendor/
+          test -s wallet_src/android-native/app/src/main/assets/www/vendor/supabase.min.js
+          test -s wallet_src/android-native/app/src/main/assets/www/vendor/jszip.min.js
+          node --check wallet_src/vendor/supabase.min.js
+          node --check wallet_src/vendor/jszip.min.js
+          grep -F "vendor/supabase.min.js" wallet_src/android-native/app/src/main/assets/www/index.html
+          grep -F "vendor/jszip.min.js" wallet_src/android-native/app/src/main/assets/www/index.html
           node --check wallet_src/app.js
           node --check wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "gallery-mode" wallet_src/android-native/app/src/main/assets/www/app.js
