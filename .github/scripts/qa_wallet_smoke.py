@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Browser smoke tests for the patched wallet UI using its isolated test mock only."""
+from pathlib import Path
+import sys
+import tempfile
+
+root = Path(sys.argv[1]).resolve()
+qa = root / "qa-tests"
+mock_path = qa / "mock-supabase.js"
+mock = mock_path.read_text(encoding="utf-8")
+
+mock_actions = r"""
+  fnImpl['wallet-file-actions']=async b=>{
+    const folder=String(b.folder||''),name=String(b.name||''),uid=current.id;
+    if(!['photos','videos','documents','audio'].includes(folder)||!name)throw new Error('Invalid test path');
+    const source=uid+'/'+folder,trash=uid+'/trash/'+folder;
+    if(b.action==='move_to_trash'){
+      const rows=STORE[source]||[],i=rows.findIndex(x=>x.name===name);
+      if(i<0)throw new Error('Source file not found');
+      const f=rows.splice(i,1)[0];f.name=Date.now()+'__'+name;(STORE[trash]=STORE[trash]||[]).push(f);recompute();
+      return {success:true,moved:true,trash_name:f.name};
+    }
+    if(b.action==='restore'){
+      const rows=STORE[trash]||[],i=rows.findIndex(x=>x.name===name);
+      if(i<0)throw new Error('Trashed file not found');
+      const f=rows.splice(i,1)[0],original=name.includes('__')?name.split('__').slice(1).join('__'):name;
+      const target=STORE[source]=STORE[source]||[];
+      f.name=target.some(x=>x.name===original)?Date.now()+'-'+original:original;target.push(f);recompute();
+      return {success:true,restored:true,restored_name:f.name};
+    }
+    if(b.action==='permanent_delete'){
+      const rows=STORE[trash]||[],before=rows.length;STORE[trash]=rows.filter(x=>x.name!==name);recompute();
+      if(STORE[trash].length===before)throw new Error('Trashed file not found');
+      return {success:true,deleted:true};
+    }
+    throw new Error('Unsupported test action');
+  };
+"""
+if "fnImpl['wallet-file-actions']" not in mock:
+    anchor = "  const listeners=[];"
+    if mock.count(anchor) != 1:
+        raise SystemExit("Could not prepare the isolated storage-action mock")
+    mock_path.write_text(mock.replace(anchor, mock_actions + "\n" + anchor, 1), encoding="utf-8")
+
+sys.path.insert(0, str(qa))
+from harness import serve, new_page
+from playwright.sync_api import sync_playwright
+
+port = 9937
+server = serve(str(root), port)
+results = []
+
+def check(label, ok, detail=""):
+    results.append((label, bool(ok), str(detail)[:180]))
+
+def open_folder(page, folder):
+    page.click(f'.folder-card[data-folder="{folder}"]')
+    if folder != "recycle":
+        page.wait_for_selector("#folder-pin:visible", timeout=5000)
+        page.fill("#folder-pin", "1234")
+        page.press("#folder-pin", "Enter")
+    page.wait_for_timeout(450)
+
+try:
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = new_page(browser, port, (360, 740), "userA")
+        check("initial screen has no JavaScript errors", not page.errors, page.errors)
+
+        # Gallery, preview, Download, Report, Move to Trash.
+        open_folder(page, "photos")
+        page.wait_for_selector("#folder-page.gallery-mode", timeout=5000)
+        page.wait_for_timeout(500)
+        count = page.locator("#files-list .gallery-file").count()
+        check("Photos opens in gallery mode and shows the first items", count >= 8, count)
+        first = page.locator("#files-list .gallery-file").first
+        first_name = first.locator(".file-meta strong").inner_text()
+        first.locator(".file-thumb").click()
+        page.wait_for_selector("#preview-overlay:not(.hidden)", timeout=3000)
+        labels = page.locator("#preview-foot .preview-action-label").all_text_contents()
+        check("Preview exposes exactly Download, Report, Move to Trash", labels == ["Download", "Report", "Move to Trash"], labels)
+
+        with page.expect_download(timeout=8000):
+            page.locator("#preview-foot .preview-action").nth(0).click()
+        check("Preview Download action starts a file download", True)
+
+        before_reports = page.evaluate("window.__MOCK.DB.wallet_reports.length")
+        page.locator("#preview-foot .preview-action").nth(1).click()
+        page.wait_for_timeout(300)
+        after_reports = page.evaluate("window.__MOCK.DB.wallet_reports.length")
+        check("Preview Report action records a report", after_reports == before_reports + 1, f"{before_reports}->{after_reports}")
+
+        page.locator("#preview-foot .preview-action").nth(2).click()
+        page.wait_for_selector("#preview-overlay.hidden", timeout=3000)
+        trashed = page.evaluate("""([folder,name])=>Object.values(window.__MOCK.STORE).flat().some(f=>f.name.includes('__'+name)) &&
+          !(window.__MOCK.STORE[window.__MOCK.current.id+'/'+folder]||[]).some(f=>f.name===name)""", ["photos", first_name])
+        check("Move to Trash moves the file out of its folder", trashed, first_name)
+        check("gallery flow has no JavaScript errors", not page.errors, page.errors)
+
+        # Recycle Bin restore and permanent delete.
+        page.click('#bottom-nav [data-page="home"]')
+        open_folder(page, "recycle")
+        page.wait_for_selector("#recycle-page:not(.hidden)", timeout=4000)
+        target_row = page.locator("#recycle-list .trash-row", has_text=first_name).first
+        check("Recycle Bin lists the moved file", target_row.count() == 1)
+        target_row.locator("button", has_text="Restore").click()
+        page.wait_for_timeout(350)
+        restored = page.evaluate("""([folder,name,uid])=>(window.__MOCK.STORE[uid+'/'+folder]||[]).some(f=>f.name===name)""",
+                                 ["photos", first_name, page.evaluate("window.__MOCK.current.id")])
+        check("Recycle Bin Restore returns the file", restored, first_name)
+
+        delete_row = page.locator("#recycle-list .trash-row", has_text="A-old.pdf").first
+        if delete_row.count():
+            delete_row.locator("button", has_text="Delete forever").click()
+            page.wait_for_timeout(300)
+            deleted = page.evaluate("""uid=>!(window.__MOCK.STORE[uid+'/trash/documents']||[]).some(f=>f.name.includes('A-old.pdf'))""",
+                                    page.evaluate("window.__MOCK.current.id"))
+            check("Recycle Bin permanent delete removes the selected file", deleted)
+        else:
+            check("Recycle Bin permanent delete test item exists", False, "A-old.pdf missing")
+
+        # Upload from the phone file input.
+        page.click('#bottom-nav [data-page="home"]')
+        open_folder(page, "videos")
+        page.locator("#file-input").set_input_files({
+            "name": "smoke-upload.mp4",
+            "mimeType": "video/mp4",
+            "buffer": b"wallet-smoke-test",
+        })
+        page.wait_for_function("document.getElementById('upload-message').textContent.includes('1 of 1 file(s) uploaded')", timeout=8000)
+        uploaded = page.evaluate("""uid=>(window.__MOCK.STORE[uid+'/videos']||[]).some(f=>f.name.includes('smoke-upload.mp4'))""",
+                                 page.evaluate("window.__MOCK.current.id"))
+        check("Upload button/file picker path uploads a selected file", uploaded)
+
+        # Contacts remains separate and functional.
+        page.click('#bottom-nav [data-page="home"]')
+        open_folder(page, "contacts")
+        check("My Contacts stays outside gallery mode", page.locator("#folder-page.gallery-mode").count() == 0)
+        page.click("#contact-add-fab")
+        page.fill("#contact-name", "Smoke Test Contact")
+        page.fill("#contact-phone", "+923001234567")
+        page.locator("#contact-form button[type=submit]").click()
+        page.wait_for_timeout(350)
+        check("Add Contact submits and refreshes the list", page.locator("#contacts-list .contact-card", has_text="Smoke Test Contact").count() == 1)
+        check("Contacts flow has no JavaScript errors", not page.errors, page.errors)
+
+        # Every bottom navigation destination responds.
+        for name in ["storage", "security", "settings", "about"]:
+            page.click(f'#bottom-nav [data-page="{name}"]')
+            page.wait_for_timeout(180)
+            check(f"Bottom navigation opens {name}", page.locator(f"#{name}-page:not(.hidden)").count() == 1)
+
+        browser.close()
+finally:
+    server.shutdown()
+
+failed = [r for r in results if not r[1]]
+print(f"WALLET SMOKE: {len(results)-len(failed)}/{len(results)} passed")
+for label, ok, detail in results:
+    print(("PASS " if ok else "FAIL ") + label + (f" — {detail}" if detail else ""))
+if failed:
+    raise SystemExit(1)
