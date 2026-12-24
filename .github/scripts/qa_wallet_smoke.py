@@ -81,7 +81,7 @@ suite_lines[view_i:view_i+2] = [
 suite3 = "\n".join(suite_lines) + "\n"
 suite3 = suite3.replace(
     "json.dump(R,open(os.path.join(HERE,'suite3_results.json'),'w'),ensure_ascii=False,indent=1)",
-    "json.dump(R,open(os.path.join(HERE,'suite3_results.json'),'w'),ensure_ascii=False,indent=1)\\nif bad: raise SystemExit(1)",
+    "json.dump(R,open(os.path.join(HERE,'suite3_results.json'),'w'),ensure_ascii=False,indent=1)\nif bad: raise SystemExit(1)",
     1
 )
 suite3_path.write_text(suite3, encoding="utf-8")
