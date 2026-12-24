@@ -69,6 +69,13 @@ new_summary = "rec(vpn,f'[{mode}] admin: dashboard metrics load',vals['admin-tot
 if old_metrics not in suite3 or old_summary not in suite3:
     raise SystemExit("Current admin dashboard metric test anchors not found")
 suite3 = suite3.replace(old_metrics, new_metrics, 1).replace(old_summary, new_summary, 1)
+# suite3 creates its own contexts; keep the local Supabase bundle from replacing the mock there too.
+old_suite_route = "ctx.route('**/*',lambda r: r.continue_() if r.request.url.startswith('http://127.0.0.1') else r.abort())"
+new_suite_route = "ctx.route('**/*',lambda r: r.abort() if r.request.url.endswith('/vendor/supabase.min.js') else (r.continue_() if r.request.url.startswith('http://127.0.0.1') else r.abort()))"
+if old_suite_route in suite3:
+    suite3 = suite3.replace(old_suite_route, new_suite_route)
+elif new_suite_route not in suite3:
+    raise SystemExit("Could not isolate the bundled Supabase runtime from suite3 mock contexts")
 suite3 = suite3.replace("            for k in ['register','public','restore']:\n                pg.locator(f'#admin-ctl-panel-{k} .admin-ctl-title').scroll_into_view_if_needed()\n", "")
 suite3 = suite3.replace("            tog=pg.locator('#admin-public-toggle'); tog.scroll_into_view_if_needed(); before=pg.inner_text('#admin-public-state'); tog.click(); pg.wait_for_timeout(700); after=pg.inner_text('#admin-public-state')\n            rec(vpn,f'[{mode}] Public Account toggle really changes state',before!=after,f'{before} -> {after}')\n            tile_state=pg.inner_text('#admin-remaining-users'); rec(vpn,f'[{mode}] dashboard tile follows the toggle',tile_state in('Open','Closed') and (('CLOSED' in after.upper())==(tile_state=='Closed')),tile_state)\n", "")
 suite_lines = suite3.splitlines()
