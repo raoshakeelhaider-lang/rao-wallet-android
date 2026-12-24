@@ -26,7 +26,7 @@ walletBottomNav?.addEventListener('click', event => {
  event.stopPropagation();
  event.stopImmediatePropagation();
  openPage(button.dataset.page);
-}, true);
+});
 """
 js = js.replace(anchor, replacement, 1)
 app.write_text(js, encoding="utf-8")
@@ -145,3 +145,83 @@ styles += """
 """;
 css.write_text(styles, encoding="utf-8")
 print("Applied mobile gallery sizing and delegated bottom navigation tap handling.")
+
+
+/* Stable Android viewport, full-width Contacts, isolated media tiles and
+   non-overlapping navigation hit targets. These rules intentionally override
+   earlier legacy mobile declarations rather than stacking competing heights. */
+@media (max-width: 760px) {
+  .app-shell { width:100%; max-width:none; padding-left:12px; padding-right:12px; }
+  main { min-width:0; padding-bottom:calc(88px + env(safe-area-inset-bottom)) !important; }
+  main > .page, #folder-page { width:100% !important; max-width:none !important; min-width:0 !important; margin-left:0 !important; margin-right:0 !important; }
+  #folder-page:not(.gallery-mode) { display:flex !important; flex-direction:column !important; }
+  #folder-page:not(.gallery-mode) > #contacts-area {
+    display:flex !important; flex:1 1 0% !important; flex-direction:column !important;
+    align-self:stretch !important; width:100% !important; max-width:none !important;
+    min-width:0 !important; min-height:0 !important; height:auto !important;
+    overflow:hidden !important; margin:0 !important;
+  }
+  #contacts-area .section-title { flex:0 0 auto !important; width:100% !important; }
+  #contacts-area #contacts-list {
+    display:flex !important; flex:1 1 0% !important; flex-direction:column !important;
+    align-items:stretch !important; width:100% !important; min-width:0 !important;
+    min-height:0 !important; height:0 !important; overflow-y:auto !important;
+    overflow-x:hidden !important; overscroll-behavior:contain !important;
+    -webkit-overflow-scrolling:touch !important;
+  }
+  #contacts-area #contacts-list > .contact-card {
+    display:flex !important; flex:0 0 auto !important; width:100% !important;
+    min-width:0 !important; height:auto !important; min-height:62px !important;
+    flex-direction:row !important; align-items:center !important;
+  }
+  #contacts-area #contacts-pagination { flex:0 0 auto !important; width:auto !important; }
+  #folder-page.gallery-mode {
+    display:flex !important; flex-direction:column !important; flex:1 1 0% !important;
+    width:100% !important; max-width:none !important; min-width:0 !important;
+    min-height:0 !important; height:100% !important; max-height:100% !important;
+    overflow:hidden !important;
+  }
+  #folder-page.gallery-mode > #files-area {
+    display:flex !important; flex:1 1 0% !important; flex-direction:column !important;
+    width:100% !important; min-width:0 !important; min-height:0 !important;
+    height:0 !important; max-height:none !important; overflow:hidden !important;
+    padding:0 0 62px !important; margin:0 !important;
+  }
+  #folder-page.gallery-mode #files-list.gallery-items {
+    display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    grid-auto-flow:row !important; grid-auto-rows:176px !important;
+    align-content:start !important; align-items:stretch !important;
+    flex:1 1 0% !important; width:100% !important; min-width:0 !important;
+    min-height:0 !important; height:0 !important; max-height:none !important;
+    gap:8px !important; overflow-y:auto !important; overflow-x:hidden !important;
+    overscroll-behavior:contain !important; -webkit-overflow-scrolling:touch !important;
+    padding:8px 2px 14px !important; margin:0 !important;
+  }
+  #folder-page.gallery-mode #files-list > .gallery-file {
+    display:flex !important; position:relative !important; flex:0 0 176px !important;
+    flex-direction:column !important; width:100% !important; min-width:0 !important;
+    height:176px !important; min-height:176px !important; margin:0 !important;
+    overflow:hidden !important;
+  }
+  #folder-page.gallery-mode #files-list .file-thumb {
+    display:grid !important; flex:0 0 142px !important; width:100% !important;
+    height:142px !important; min-height:142px !important; overflow:hidden !important;
+  }
+  #folder-page.gallery-mode #files-list .file-thumb img,
+  #folder-page.gallery-mode #files-list .file-thumb video {
+    display:block !important; width:100% !important; height:100% !important;
+    max-width:100% !important; max-height:100% !important; object-fit:cover !important;
+  }
+  #folder-page.gallery-mode #files-list .file-meta { flex:1 1 auto !important; min-width:0 !important; overflow:hidden !important; }
+  #folder-page.gallery-mode #files-list .file-meta strong { white-space:nowrap !important; overflow:hidden !important; text-overflow:ellipsis !important; }
+  .bottom-nav {
+    position:fixed !important; z-index:1000 !important; isolation:isolate !important;
+    pointer-events:auto !important; touch-action:manipulation !important;
+    bottom:max(5px,env(safe-area-inset-bottom)) !important;
+  }
+  .bottom-nav .nav-item {
+    position:relative !important; z-index:1001 !important; flex:1 1 0 !important;
+    min-width:0 !important; pointer-events:auto !important;
+    touch-action:manipulation !important;
+  }
+}
