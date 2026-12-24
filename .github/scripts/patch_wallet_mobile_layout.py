@@ -143,9 +143,7 @@ styles += """
   }
 }
 """;
-css.write_text(styles, encoding="utf-8")
-print("Applied mobile gallery sizing and delegated bottom navigation tap handling.")
-
+styles += """
 
 /* Stable Android viewport, full-width Contacts, isolated media tiles and
    non-overlapping navigation hit targets. These rules intentionally override
@@ -225,3 +223,7 @@ print("Applied mobile gallery sizing and delegated bottom navigation tap handlin
     touch-action:manipulation !important;
   }
 }
+
+"""
+css.write_text(styles, encoding="utf-8")
+print("Applied stable mobile contacts, gallery and navigation layout.")
