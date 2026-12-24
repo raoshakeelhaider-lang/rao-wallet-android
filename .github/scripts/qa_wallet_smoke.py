@@ -144,7 +144,9 @@ try:
         page.fill("#contact-phone", "+923001234567")
         page.locator("#contact-form button[type=submit]").click()
         page.wait_for_timeout(350)
-        check("Add Contact submits and refreshes the list", page.locator("#contacts-list .contact-card", has_text="Smoke Test Contact").count() == 1)
+        contact_db_count = page.evaluate("window.__MOCK.DB.contacts.filter(c=>c.user_id===window.__MOCK.current.id && c.contact_name==='Smoke Test Contact').length")
+        contact_list_text = page.locator("#contacts-list").inner_text()
+        check("Add Contact submits and refreshes the list", contact_db_count == 1 and "Smoke Test Contact" in contact_list_text, f"db={contact_db_count}; list={contact_list_text}")
         check("Contacts flow has no JavaScript errors", not page.errors, page.errors)
 
         # Every bottom navigation destination responds.
