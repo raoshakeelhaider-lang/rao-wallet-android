@@ -83,7 +83,7 @@ if "if bad: raise SystemExit(1)" not in suite3:
     suite3 += chr(10) + "if bad: raise SystemExit(1)" + chr(10)
 suite3 = suite3.replace(
     "    for vpn,vp in VIEWPORTS.items():",
-    "    selected=set(filter(None,os.environ.get('ONLY_VIEWPORTS','').split(',')))\\n    for vpn,vp in VIEWPORTS.items():\\n        if selected and vpn not in selected: continue",
+    chr(10).join(["    selected=set(filter(None,os.environ.get('ONLY_VIEWPORTS','').split(',')))","    for vpn,vp in VIEWPORTS.items():","        if selected and vpn not in selected: continue"]),
     1
 )
 suite3_path.write_text(suite3, encoding="utf-8")
