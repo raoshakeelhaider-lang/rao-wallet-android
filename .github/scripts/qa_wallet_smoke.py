@@ -7,6 +7,15 @@ import tempfile
 root = Path(sys.argv[1]).resolve()
 qa = root / "qa-tests"
 mock_path = qa / "mock-supabase.js"
+# The APK bundles Supabase locally; browser tests keep using the deterministic mock client.
+harness_path = qa / "harness.py"
+harness_text = harness_path.read_text(encoding="utf-8")
+old_route = "ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('http://127.0.0.1') else route.abort())"
+new_route = "ctx.route('**/*', lambda route: route.abort() if route.request.url.endswith('/vendor/supabase.min.js') else (route.continue_() if route.request.url.startswith('http://127.0.0.1') else route.abort()))"
+if old_route in harness_text:
+    harness_path.write_text(harness_text.replace(old_route, new_route, 1), encoding="utf-8")
+elif new_route not in harness_text:
+    raise SystemExit("Could not isolate the Supabase browser mock from the bundled runtime library")
 mock = mock_path.read_text(encoding="utf-8")
 
 mock_actions = r"""
@@ -274,7 +283,7 @@ try:
 
         # Simulate the native bridge reporting that Android returned from background.
         ctx = browser.new_context(viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True, service_workers="block")
-        ctx.route("**/*", lambda route: route.continue_() if route.request.url.startswith(f"http://127.0.0.1:{port}") else route.abort())
+        ctx.route("**/*", lambda route: route.abort() if route.request.url.endswith("/vendor/supabase.min.js") else (route.continue_() if route.request.url.startswith(f"http://127.0.0.1:{port}") else route.abort()))
         ctx.add_init_script("window.__MOCK_AS='userA';window.WalletNative={consumePendingReauth:()=>true};" + MOCK)
         resume_page = ctx.new_page()
         resume_errors = []
