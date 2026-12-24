@@ -28,6 +28,7 @@ jobs:
       - name: Apply wallet fixes and package the website inside Android
         run: |
           python3 .github/scripts/patch_wallet_for_apk.py wallet_src
+          python3 .github/scripts/patch_gallery_ui.py wallet_src
           node --check wallet_src/app.js
           test -f wallet_src/android-native/app/src/main/assets/www/index.html
           test -f wallet_src/android-native/app/src/main/assets/www/app.js
