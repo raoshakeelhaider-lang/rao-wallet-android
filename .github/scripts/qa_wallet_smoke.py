@@ -79,11 +79,8 @@ suite_lines[view_i:view_i+2] = [
     "                rec(vpn,f'[{mode}] View Account shows that user only',False,str(exc))",
 ]
 suite3 = "\n".join(suite_lines) + "\n"
-suite3 = suite3.replace(
-    "json.dump(R,open(os.path.join(HERE,'suite3_results.json'),'w'),ensure_ascii=False,indent=1)",
-    "json.dump(R,open(os.path.join(HERE,'suite3_results.json'),'w'),ensure_ascii=False,indent=1)\nif bad: raise SystemExit(1)",
-    1
-)
+if "if bad: raise SystemExit(1)" not in suite3:
+    suite3 += chr(10) + "if bad: raise SystemExit(1)" + chr(10)
 suite3_path.write_text(suite3, encoding="utf-8")
 
 sys.path.insert(0, str(qa))
