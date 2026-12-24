@@ -31,8 +31,6 @@ jobs:
         run: |
           python3 .github/scripts/patch_wallet_for_apk.py wallet_src
           python3 .github/scripts/patch_gallery_ui.py wallet_src
-          # The gallery patch runs after the main packaging script, so explicitly
-          # refresh the Android WebView bundle with the final patched web assets.
           cp wallet_src/app.js wallet_src/android-native/app/src/main/assets/www/app.js
           cp wallet_src/index.html wallet_src/android-native/app/src/main/assets/www/index.html
           cp wallet_src/style.css wallet_src/android-native/app/src/main/assets/www/style.css
@@ -57,8 +55,7 @@ jobs:
             exit 1
           fi
 
-
-      - name: Upload patched source for real integration inspection
+      - name: Upload patched source and backend for integration inspection
         uses: actions/upload-artifact@v4
         with:
           name: wallet-source-diagnostic
@@ -68,6 +65,7 @@ jobs:
             wallet_src/style.css
             wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
             wallet_src/qa-tests/**
+            wallet_src/supabase/**
           if-no-files-found: error
           retention-days: 1
 
@@ -99,7 +97,6 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           from PIL import Image, ImageOps
-
           root = Path("wallet_src")
           src = Image.open(root / "wallet-logo.png").convert("RGBA")
           foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
@@ -108,7 +105,6 @@ jobs:
           fg = root / "android-native/app/src/main/res/drawable/ic_launcher_foreground.png"
           fg.parent.mkdir(parents=True, exist_ok=True)
           foreground.save(fg, optimize=True)
-
           for density, size in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
               canvas = Image.new("RGBA", (size,size), (5,17,42,255))
               fitted = ImageOps.contain(src, (int(size*.72), int(size*.72)), Image.Resampling.LANCZOS)
