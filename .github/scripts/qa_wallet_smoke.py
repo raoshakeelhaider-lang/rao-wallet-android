@@ -10,6 +10,13 @@ mock_path = qa / "mock-supabase.js"
 mock = mock_path.read_text(encoding="utf-8")
 
 mock_actions = r"""
+  for(let i=10;i<=70;i++){
+    (STORE[current.id+'/photos']=STORE[current.id+'/photos']||[]).push({
+      id:'qa-photo-'+i,name:'A-photo-'+i+'.png',created_at:new Date(Date.now()-i*1000).toISOString(),
+      metadata:{size:1024,mimetype:'image/png'}
+    });
+  }
+  recompute();
   fnImpl['wallet-file-actions']=async b=>{
     const folder=String(b.folder||''),name=String(b.name||''),uid=current.id;
     if(!['photos','videos','documents','audio'].includes(folder)||!name)throw new Error('Invalid test path');
@@ -75,7 +82,10 @@ try:
         page.wait_for_selector("#folder-page.gallery-mode", timeout=5000)
         page.wait_for_timeout(500)
         count = page.locator("#files-list .gallery-file").count()
-        check("Photos opens in gallery mode and shows the first items", count >= 8, count)
+        check("Photos opens in gallery mode and shows a bounded first batch", count >= 8 and count <= 24, count)
+        page.locator("#files-list").evaluate("(el)=>{el.scrollTop=el.scrollHeight;el.dispatchEvent(new Event('scroll'))}")
+        page.wait_for_function("document.querySelectorAll('#files-list .gallery-file').length >= 48", timeout=5000)
+        check("Gallery loads the next batch when scrolling", page.locator("#files-list .gallery-file").count() >= 48)
         first = page.locator("#files-list .gallery-file").first
         first_name = first.locator(".file-meta strong").inner_text()
         first.locator(".file-thumb").click()
@@ -145,8 +155,18 @@ try:
         page.locator("#contact-form button[type=submit]").click()
         page.wait_for_timeout(350)
         contact_db_count = page.evaluate("window.__MOCK.DB.contacts.filter(c=>c.user_id===window.__MOCK.current.id && c.contact_name==='Smoke Test Contact').length")
+        if contact_db_count == 1:
+            page.click("#contacts-next")
+            page.wait_for_timeout(250)
         contact_list_text = page.locator("#contacts-list").inner_text()
-        check("Add Contact submits and refreshes the list", contact_db_count == 1 and "Smoke Test Contact" in contact_list_text, f"db={contact_db_count}; list={contact_list_text}")
+        check("Add Contact submits and appears on the correct contacts page", contact_db_count == 1 and "Smoke Test Contact" in contact_list_text, f"db={contact_db_count}; list={contact_list_text}")
+        with page.expect_download(timeout=8000):
+            page.click("#contacts-download")
+        check("Contacts Download exports the address book", True)
+        if contact_db_count == 1:
+            page.locator("#contacts-list .contact-card", has_text="Smoke Test Contact").locator('button[aria-label="Delete contact Smoke Test Contact"]').click()
+            page.wait_for_function("window.__MOCK.DB.contacts.every(c=>c.contact_name!=='Smoke Test Contact')", timeout=5000)
+        check("Delete Contact removes the selected contact", page.evaluate("window.__MOCK.DB.contacts.every(c=>c.contact_name!=='Smoke Test Contact')"))
         check("Contacts flow has no JavaScript errors", not page.errors, page.errors)
 
         # Every bottom navigation destination responds.
