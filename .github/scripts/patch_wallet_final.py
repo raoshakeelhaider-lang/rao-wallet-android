@@ -103,6 +103,30 @@ if 'fun downloadFile(url: String, filename: String, mimeType: String): Boolean' 
 '''
     if k.count(anchor)!=1: raise SystemExit('WalletBridge insertion point missing')
     k=k.replace(anchor,anchor+method,1)
+# Preserve Android content-URI grants and handle providers that return ClipData.
+old_picker = "startActivityForResult(params.createIntent(), fileChooserRequestCode)"
+new_picker = """val pickerIntent = params.createIntent()
+                    pickerIntent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        pickerIntent.putExtra(android.content.Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    }
+                    startActivityForResult(pickerIntent, fileChooserRequestCode)"""
+if old_picker in k:
+    k = k.replace(old_picker, new_picker, 1)
+old_result = "val results = if (resultCode == RESULT_OK) WebChromeClient.FileChooserParams.parseResult(resultCode, data) else null"
+new_result = """val results = if (resultCode == RESULT_OK) {
+            val picked = mutableListOf<Uri>()
+            val clip = data?.clipData
+            if (clip != null) {
+                for (index in 0 until clip.itemCount) picked.add(clip.getItemAt(index).uri)
+            }
+            if (picked.isEmpty()) data?.data?.let { picked.add(it) }
+            if (picked.isNotEmpty()) picked.distinct().toTypedArray()
+            else WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+        } else null"""
+if old_result in k:
+    k = k.replace(old_result, new_result, 1)
+
 # Fill the available folder card with one continuous scrollable grid.
 c += """
 /* Continuous folder gallery: no pagination footer or blank gap. */
