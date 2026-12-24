@@ -105,5 +105,43 @@ styles += """
   }
 }
 """
+
+/* Final bounded-scroll correction: flex children must be allowed to shrink
+   below their content size so the grid itself, not the page, scrolls. */
+styles += """
+@media (max-width: 760px) {
+  main > .page { min-height: 0 !important; overflow: hidden !important; }
+  #folder-page.gallery-mode {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+  }
+  #folder-page.gallery-mode > #files-area {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: 0 !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+  #folder-page.gallery-mode #files-list.gallery-items {
+    display: grid !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: 0 !important;
+    max-height: none !important;
+    grid-auto-rows: 140px !important;
+    align-content: start !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+}
+""";
 css.write_text(styles, encoding="utf-8")
 print("Applied mobile gallery sizing and delegated bottom navigation tap handling.")
