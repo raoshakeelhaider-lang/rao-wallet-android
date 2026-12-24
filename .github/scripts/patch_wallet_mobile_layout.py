@@ -156,9 +156,10 @@ styles += """
   #folder-page:not(.gallery-mode) { display:flex !important; flex-direction:column !important; }
   #folder-page:not(.gallery-mode) > #contacts-area {
     display:flex !important; flex:1 1 0% !important; flex-direction:column !important;
-    align-self:stretch !important; width:100% !important; max-width:none !important;
+    align-self:stretch !important; width:calc(100% + 40px) !important; max-width:none !important;
     min-width:0 !important; min-height:0 !important; height:auto !important;
-    overflow:hidden !important; margin:0 !important;
+    overflow:hidden !important; margin:0 0 0 -20px !important;
+    box-sizing:border-box !important;
   }
   #contacts-area .section-title { flex:0 0 auto !important; width:100% !important; }
   #contacts-area #contacts-list {
