@@ -7,6 +7,15 @@ kt=root/'android-native/app/src/main/java/com/raosignature/wallet/mainactivity.k
 for p in (app,html,css,kt):
     if not p.is_file(): raise SystemExit('Missing required file: '+str(p))
 s=app.read_text(); h=html.read_text(); c=css.read_text(); k=kt.read_text()
+# Retry only idempotent reads on weak mobile connections; uploads have their own guarded retry loop.
+old_client="const client=(window.supabase&&SUPABASE_CONFIGURED)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;"
+new_client="""const walletResilientFetch=async(input,init={})=>{const method=String(init.method||input?.method||'GET').toUpperCase();if(method!=='GET'&&method!=='HEAD')return fetch(input,init);let last;for(let attempt=0;attempt<3;attempt++){if(init.signal?.aborted)throw new DOMException('The operation was aborted','AbortError');try{const response=await fetch(input,init);if(response.status<500&&response.status!==429)return response;last=new Error('Temporary server response '+response.status)}catch(e){last=e}if(attempt<2)await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)))}throw last||new Error('Network unavailable')};
+const client=(window.supabase&&SUPABASE_CONFIGURED)?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{global:{fetch:walletResilientFetch}}):null;"""
+if old_client in s:
+    s=s.replace(old_client,new_client,1)
+elif 'walletResilientFetch' not in s:
+    raise SystemExit('Supabase client initialization anchor missing')
+
 # Shared header indicator.
 if 'id="network-status"' not in h:
     old='<small>YOUR PRIVATE DIGITAL SPACE</small>'
