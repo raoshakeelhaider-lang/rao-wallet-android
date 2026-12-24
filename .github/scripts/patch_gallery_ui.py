@@ -47,7 +47,7 @@ render="""async function renderFilesPage(){
    if(rt===filesRenderToken)empty(list,'Could not load files: '+(e.message||'Please try again.'));
    done=true;
   }finally{busy=false}
-  if(!done&&rt===filesRenderToken&&list.scrollHeight<=list.clientHeight+120)requestAnimationFrame(loadMore);
+  // Further batches load only after the user scrolls; never auto-fetch the entire folder.
  };
  list.onscroll=()=>{if(!busy&&!done&&list.scrollTop+list.clientHeight>=list.scrollHeight-260)loadMore()};
  await loadMore();
