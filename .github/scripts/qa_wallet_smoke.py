@@ -296,18 +296,20 @@ try:
             page.wait_for_timeout(180)
             check(f"Bottom navigation opens {name}", page.locator(f"#{name}-page:not(.hidden)").count() == 1)
 
-        # Exercise the complete forgotten folder PIN recovery UI using a strict isolated email-code mock.
-        page.click('#bottom-nav [data-page="settings"]')
-        page.wait_for_selector('#settings-page:not(.hidden)', timeout=3000)
-        page.locator('#pin-recovery-request-form button[type=submit]').click()
-        page.wait_for_selector('#pin-recovery-verify-form:not(.hidden)', timeout=3000)
-        page.select_option('#recover-pin-folder','photos')
-        page.fill('#recover-pin-otp','123456')
-        page.fill('#recover-pin-new','4321')
-        page.fill('#recover-pin-confirm','4321')
-        page.locator('#pin-recovery-verify-form button[type=submit]').click()
-        page.wait_for_function("document.getElementById('pin-recovery-verify-message').textContent.includes('PIN reset successfully')", timeout=4000)
-        check("Folder PIN recovery requests email code and resets PIN only after verification", "PIN reset successfully" in page.locator('#pin-recovery-verify-message').inner_text())
+        # Exercise PIN recovery on a fresh signed-in page to isolate it from earlier navigation tests.
+        pin_page = new_page(browser, port, (360, 740), "userA")
+        pin_page.click('#bottom-nav [data-page="settings"]')
+        pin_page.wait_for_selector('#settings-page:not(.hidden)', timeout=3000)
+        pin_page.locator('#pin-recovery-request-form button[type=submit]').click()
+        pin_page.wait_for_selector('#pin-recovery-verify-form:not(.hidden)', timeout=3000)
+        pin_page.select_option('#recover-pin-folder','photos')
+        pin_page.fill('#recover-pin-otp','123456')
+        pin_page.fill('#recover-pin-new','4321')
+        pin_page.fill('#recover-pin-confirm','4321')
+        pin_page.locator('#pin-recovery-verify-form button[type=submit]').click()
+        pin_page.wait_for_function("document.getElementById('pin-recovery-verify-message').textContent.includes('PIN reset successfully')", timeout=4000)
+        check("Folder PIN recovery requests email code and resets PIN only after verification", "PIN reset successfully" in pin_page.locator('#pin-recovery-verify-message').inner_text())
+        pin_page.context.close()
 
         # Simulate the native bridge reporting that Android returned from background.
         ctx = browser.new_context(viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True, service_workers="block")
