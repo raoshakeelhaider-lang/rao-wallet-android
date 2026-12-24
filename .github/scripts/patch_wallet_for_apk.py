@@ -89,17 +89,15 @@ s = s[:a] + """$('signup-form').addEventListener('submit',async e=>{
  e.preventDefault();if(!client)return say('auth-message','Supabase could not be initialized.');
  const password=$('signup-password').value;
  if(password.length<8||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)||!/[\\W_]/.test(password))return say('auth-message','Use at least 8 characters with uppercase, lowercase, a number and a symbol.');
+ const {data:registrationOpen,error:registrationError}=await client.rpc('wallet_public_registration_open');
+ if(!registrationError&&registrationOpen===false)return say('auth-message','New account registration is currently closed by the administrator. Please try again later.');
  signupEmail=$('signup-email').value.trim();signupOtpType='signup';
  const {data,error}=await client.auth.signUp({email:signupEmail,password,options:{data:{display_name:$('signup-name').value.trim(),mobile_number:$('signup-phone').value.trim()}}});
  if(error)return say('auth-message',friendlyAuthError(error));
  if(data?.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){signupEmail='';return say('auth-message','An account with this email already exists. Please sign in, or use Forgot password? if you cannot access it.');}
  if(!data?.user)return say('auth-message','Account creation could not be confirmed. Please try again.');
  if(data.session){
-  signupOtpType='email';
-  const {error:signOutError}=await client.auth.signOut();
-  if(signOutError)return say('auth-message','Account created, but the temporary session could not be closed. Please try again.');
-  const {error:otpError}=await client.auth.signInWithOtp({email:signupEmail,options:{shouldCreateUser:false}});
-  if(otpError){$('signup-form').classList.add('hidden');$('otp-form').classList.remove('hidden');fillOtpDigits('');say('auth-message','Account created, but the email code could not be sent. Use Resend code after a short wait. '+friendlyAuthError(otpError));$('otp-resend').disabled=false;return;}
+  signupEmail='';$('signup-form').classList.add('hidden');showWallet(data.user);return;
  }
  $('signup-form').classList.add('hidden');fillOtpDigits('');$('otp-form').classList.remove('hidden');
  say('auth-message','A six-digit code was requested. Check your email inbox and spam folder.');startOtpResendCooldown(60);$('signup-otp')?.focus();
