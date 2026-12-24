@@ -82,7 +82,7 @@ try:
         page.wait_for_selector("#folder-page.gallery-mode", timeout=5000)
         page.wait_for_timeout(500)
         count = page.locator("#files-list .gallery-file").count()
-        geometry = page.locator("#files-list").evaluate("(el)=>({client:el.clientHeight,scroll:el.scrollHeight,overflow:getComputedStyle(el).overflowY})")
+        geometry = page.locator("#files-list").evaluate("(el)=>({client:el.clientHeight,scroll:el.scrollHeight,overflow:getComputedStyle(el).overflowY,display:getComputedStyle(el).display,columns:getComputedStyle(el).gridTemplateColumns,rows:getComputedStyle(el).gridTemplateRows,items:[...el.children].slice(0,4).map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),Math.round(r.y)]}),parent:el.parentElement.getBoundingClientRect().height})")
         check("Photos opens in gallery mode and shows a bounded first batch", count >= 8 and count <= 24, count)
         check("Gallery has a real bounded vertical scroll area", geometry["client"] > 0 and geometry["scroll"] > geometry["client"] and geometry["overflow"] in ("auto", "scroll"), geometry)
         check("Gallery plus button is visible and pagination is hidden", page.locator("#folder-add-fab").is_visible() and page.locator("#files-pagination").is_hidden())
