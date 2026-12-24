@@ -36,7 +36,7 @@ styles += """
 
 /* Android mobile layout correction: let the folder gallery consume the real
    space above the fixed bottom navigation instead of subtracting a guessed
-   viewport height. Keep the navigation above every page hit target. */
+   viewport height. Keep modal sheets above the navigation hit target. */
 @media (max-width: 760px) {
   html, body { height: 100%; min-height: 100%; }
   body { height: 100dvh; min-height: 100dvh; overflow: hidden; }
@@ -91,14 +91,14 @@ styles += """
   }
   .bottom-nav {
     position: fixed !important;
-    z-index: 10000 !important;
+    z-index: 10 !important;
     pointer-events: auto !important;
     bottom: max(5px, env(safe-area-inset-bottom)) !important;
     touch-action: manipulation !important;
   }
   .bottom-nav .nav-item {
     position: relative !important;
-    z-index: 10001 !important;
+    z-index: 11 !important;
     pointer-events: auto !important;
     touch-action: manipulation !important;
     flex: 1 1 0 !important;
