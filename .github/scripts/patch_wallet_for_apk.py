@@ -69,6 +69,7 @@ if s.count(anchor) != 1:
     raise SystemExit("Wallet sign-in insertion point not found")
 s = s.replace(anchor, reauth + anchor, 1)
 s = s.replace("window.__walletRequireReauth=false;", "")
+s = s.replace("window.walletRequireForegroundSignIn=async()=>{window.__walletRequireReauth=true;try{if(client)await client.auth.signOut()}finally{showAuth();say('auth-message','The app was minimized. Please sign in again to continue.')}};", "")
 
 a = s.index("$('login-form').addEventListener('submit',async e=>{")
 b = s.index("$('signup-form').addEventListener('submit',async e=>{", a)
