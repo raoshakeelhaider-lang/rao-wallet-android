@@ -72,7 +72,7 @@ suite_lines[view_i:view_i+2] = [
     "                pg.wait_for_function(\"document.querySelectorAll('#admin-users .view-account-btn').length>=2\", timeout=10000)",
     "                pg.locator('#admin-page').evaluate(\"(e)=>e.scrollTop=e.scrollHeight\")",
     "                pg.wait_for_timeout(200)",
-    "                btn=pg.locator('#admin-users .view-account-btn').nth(1); btn.click(force=True); pg.wait_for_timeout(1000)",
+    "                btn=pg.locator('#admin-users .view-account-btn').nth(1); btn.evaluate(\"(e)=>e.scrollIntoView({block:'center'})\"); btn.click(force=True); pg.wait_for_timeout(1000)",
     "                txt=pg.inner_text('#admin-account-view')",
     "                rec(vpn,f'[{mode}] View Account shows that user only',('A-Ali Khan' in txt or 'A-photo' in txt) and 'B-Bob' not in txt and 'B-secret' not in txt,txt[:80].replace('\\n',' | '))",
     "            except Exception as exc:",
