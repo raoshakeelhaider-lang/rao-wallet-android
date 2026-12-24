@@ -162,5 +162,80 @@ c += """
 .brand small .network-status{display:inline!important;font-size:inherit!important;font-weight:800!important;letter-spacing:.35px!important;white-space:nowrap!important}.brand small .network-status.online{color:#75dfa0!important}.brand small .network-status.offline{color:#e27689!important}
 @media(max-width:600px){.brand small .network-status{font-size:inherit!important;letter-spacing:.2px!important}}
 """
+# Native Android export for generated CSV/ZIP blobs (Android 10+).
+old_blob = "function downloadBlob(blob,filename){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}"
+new_blob = """function downloadBlob(blob,filename){
+ const fallback=()=>{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)};
+ if(window.WalletNative?.saveBlob&&blob?.size<=45*1024*1024){
+  const reader=new FileReader();
+  reader.onload=()=>{const raw=String(reader.result||''),comma=raw.indexOf(',');let saved=false;try{if(comma>=0)saved=!!window.WalletNative.saveBlob(raw.slice(comma+1),filename,blob.type||'application/octet-stream')}catch(e){console.warn('Native file save failed',e)}if(!saved)fallback()};
+  reader.onerror=fallback;reader.readAsDataURL(blob);return;
+ }
+ fallback();
+}"""
+if old_blob in s: s=s.replace(old_blob,new_blob,1)
+elif 'window.WalletNative?.saveBlob' not in s: raise SystemExit('Blob download function anchor missing')
+
+# Admin account file downloads must use Android DownloadManager inside WebView.
+old_admin = "if(file.download_url){const dl=document.createElement('button');dl.className='small-action';dl.type='button';dl.textContent='Download';dl.onclick=()=>window.open(file.download_url,'_blank','noopener,noreferrer');actions.append(dl)}"
+new_admin = """if(file.download_url){const dl=document.createElement('button');dl.className='small-action';dl.type='button';dl.textContent='Download';dl.onclick=()=>{const ext=(file.name.split('.').pop()||'').toLowerCase(),mime=({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',mp4:'video/mp4',mov:'video/quicktime',mp3:'audio/mpeg',m4a:'audio/mp4',pdf:'application/pdf'})[ext]||'application/octet-stream';if(window.WalletNative?.downloadFile){if(!window.WalletNative.downloadFile(file.download_url,file.name,mime))alert('Android could not start this download. Please retry.')}else window.open(file.download_url,'_blank','noopener,noreferrer')};actions.append(dl)}"""
+if old_admin in s: s=s.replace(old_admin,new_admin,1)
+elif "window.WalletNative.downloadFile(file.download_url,file.name,mime)" not in s: raise SystemExit('Admin account download action anchor missing')
+
+# Add a MediaStore bridge for small generated files such as CSV and ZIP exports.
+for old,new in [
+ ('import android.content.Context\n','import android.content.ContentValues\nimport android.content.Context\n'),
+ ('import android.os.Bundle\n','import android.os.Build\nimport android.os.Bundle\n'),
+ ('import android.webkit.MimeTypeMap\n','import android.provider.MediaStore\nimport android.util.Base64\nimport android.webkit.MimeTypeMap\n')
+]:
+ if old in k and new not in k: k=k.replace(old,new,1)
+save_method = """
+        @JavascriptInterface
+        fun saveBlob(base64Data: String, filename: String, mimeType: String): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || base64Data.length > 65000000) return false
+            var savedUri: Uri? = null
+            return try {
+                val bytes = Base64.decode(base64Data, Base64.DEFAULT)
+                val safeName = filename.substringAfterLast('/').substringAfterLast('\\\\').replace(Regex("[^A-Za-z0-9._-]"), "_").take(140).ifBlank { "wallet-export" }
+                val type = mimeType.takeIf { it.contains('/') && !it.endsWith("/*") } ?: "application/octet-stream"
+                val directory = when {
+                    type.startsWith("image/") -> Environment.DIRECTORY_PICTURES
+                    type.startsWith("video/") -> Environment.DIRECTORY_MOVIES
+                    type.startsWith("audio/") -> Environment.DIRECTORY_MUSIC
+                    else -> Environment.DIRECTORY_DOWNLOADS
+                }
+                val collection = when {
+                    type.startsWith("image/") -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                    type.startsWith("video/") -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                    type.startsWith("audio/") -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                    else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
+                }
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, safeName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, type)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, directory + "/My Personal Wallet")
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                val uri = contentResolver.insert(collection, values) ?: return false
+                savedUri = uri
+                contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: throw IllegalStateException("Could not open the destination file.")
+                val complete = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                contentResolver.update(uri, complete, null, null)
+                true
+            } catch (_: Exception) {
+                savedUri?.let { contentResolver.delete(it, null, null) }
+                false
+            }
+        }
+"""
+bridge_end = """        }
+    }
+
+    @Deprecated("Deprecated in Android API")"""
+if 'fun saveBlob(base64Data: String' not in k:
+ if k.count(bridge_end)!=1: raise SystemExit('WalletBridge end anchor missing')
+ k=k.replace(bridge_end,"        }\n"+save_method+"    }\n\n    @Deprecated(\"Deprecated in Android API\")",1)
+
+
 app.write_text(s); html.write_text(h); css.write_text(c); kt.write_text(k)
 print('Applied network status, continuous gallery scrolling and native Android downloads.')
