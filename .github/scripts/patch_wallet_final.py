@@ -9,9 +9,15 @@ for p in (app,html,css,kt):
 s=app.read_text(); h=html.read_text(); c=css.read_text(); k=kt.read_text()
 # Shared header indicator.
 if 'id="network-status"' not in h:
-    old='<div class="top-actions"><span id="user-label"'
-    new='<div class="top-actions"><span id="network-status" class="network-status offline" role="status" aria-live="polite">OFFLINE</span><span id="user-label"'
-    if h.count(old)!=1: raise SystemExit('Topbar insertion point missing')
+    old='<small>YOUR PRIVATE DIGITAL SPACE</small>'
+    new='<small>YOUR PRIVATE DIGITAL SPACE <span id="network-status" class="network-status offline" role="status" aria-live="polite">OFFLINE</span></small>'
+    if h.count(old)!=1: raise SystemExit('Brand tagline insertion point missing')
+    h=h.replace(old,new,1)
+elif 'network-status' in h and 'top-actions' in h:
+    h=h.replace('<span id="network-status" class="network-status offline" role="status" aria-live="polite">OFFLINE</span>','',1)
+    old='<small>YOUR PRIVATE DIGITAL SPACE</small>'
+    new='<small>YOUR PRIVATE DIGITAL SPACE <span id="network-status" class="network-status offline" role="status" aria-live="polite">OFFLINE</span></small>'
+    if h.count(old)!=1: raise SystemExit('Brand tagline relocation point missing')
     h=h.replace(old,new,1)
 # Check actual Supabase reachability, not just Android network state.
 if 'async function updateWalletNetworkStatus' not in s:
@@ -73,7 +79,7 @@ s=s.replace("$('files-prev')?.addEventListener('click',()=>{if(filePage>1){fileP
 if 'fun downloadFile(url: String, filename: String, mimeType: String): Boolean' not in k:
     anchor='import android.net.Uri\n'
     if anchor not in k: raise SystemExit('Kotlin import anchor missing')
-    k=k.replace(anchor,anchor+'import android.app.DownloadManager\nimport android.os.Environment\nimport android.content.Context\n',1)
+    k=k.replace(anchor,anchor+'import android.app.DownloadManager\nimport android.os.Environment\nimport android.content.Context\nimport android.webkit.MimeTypeMap\n',1)
     anchor='''        @JavascriptInterface
         fun consumePendingReauth(): Boolean {
             val required = pendingReauth || prefs.getBoolean("pending_reauth", false)
@@ -88,7 +94,9 @@ if 'fun downloadFile(url: String, filename: String, mimeType: String): Boolean' 
                 val uri = Uri.parse(url)
                 if (uri.scheme != "https" || uri.host != "dofovgqooxcittjbvmxa.supabase.co") return false
                 val safeName = filename.substringAfterLast('/').substringAfterLast('\\\\').replace(Regex("[^A-Za-z0-9._-]"), "_").take(140).ifBlank { "wallet-file" }
-                val type = mimeType.takeIf { it.contains('/') } ?: "application/octet-stream"
+                val extension = safeName.substringAfterLast('.', "").lowercase()
+                val inferredType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)
+                val type = inferredType ?: mimeType.takeIf { it.contains('/') && !it.endsWith("/*") } ?: "application/octet-stream"
                 val directory = when {
                     type.startsWith("image/") -> Environment.DIRECTORY_PICTURES
                     type.startsWith("video/") -> Environment.DIRECTORY_MOVIES
@@ -139,7 +147,8 @@ c += """
 #folder-page.gallery-mode #files-area .file-tools,#folder-page.gallery-mode #files-area #files-pagination{display:none!important}
 #folder-page.gallery-mode #files-list.gallery-items{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:140px!important;gap:8px!important;flex:1 1 auto!important;width:100%!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;align-content:start!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:8px 2px!important;margin:0!important}
 #folder-page.gallery-mode #files-area .upload-status{position:absolute!important;left:8px!important;right:68px!important;bottom:8px!important;z-index:5!important;max-height:36px!important;overflow:hidden!important;margin:0!important}
-@media(max-width:600px){.network-status{font-size:7px!important;letter-spacing:.5px!important;font-weight:800!important;white-space:nowrap!important}.network-status.online{color:#75dfa0!important}.network-status.offline{color:#f08080!important}}
+.brand small .network-status{display:inline!important;font-size:inherit!important;font-weight:800!important;letter-spacing:.35px!important;white-space:nowrap!important}.brand small .network-status.online{color:#75dfa0!important}.brand small .network-status.offline{color:#e27689!important}
+@media(max-width:600px){.brand small .network-status{font-size:inherit!important;letter-spacing:.2px!important}}
 """
 app.write_text(s); html.write_text(h); css.write_text(c); kt.write_text(k)
 print('Applied network status, continuous gallery scrolling and native Android downloads.')
