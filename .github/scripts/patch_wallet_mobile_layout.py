@@ -149,7 +149,8 @@ styles += """
    non-overlapping navigation hit targets. These rules intentionally override
    earlier legacy mobile declarations rather than stacking competing heights. */
 @media (max-width: 760px) {
-  .app-shell { width:100%; max-width:none; padding-left:12px; padding-right:12px; }
+  .app-shell { width:100%; max-width:none; padding-left:8px !important; padding-right:8px !important; }
+  #folder-page:not(.gallery-mode) { width:100% !important; max-width:none !important; margin-left:0 !important; margin-right:0 !important; }
   main { min-width:0; padding-bottom:calc(88px + env(safe-area-inset-bottom)) !important; }
   main > .page, #folder-page { width:100% !important; max-width:none !important; min-width:0 !important; margin-left:0 !important; margin-right:0 !important; }
   #folder-page:not(.gallery-mode) { display:flex !important; flex-direction:column !important; }
