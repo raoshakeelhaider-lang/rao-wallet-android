@@ -68,8 +68,8 @@ if view_i is None:
     raise SystemExit("View Account test line not found")
 suite_lines[view_i:view_i+2] = [
     "            try:",
-    "                pg.locator('#admin-category-list .admin-category', has_text='Account Management').click()",
-    "                pg.wait_for_function(\"document.querySelectorAll('#admin-users .view-account-btn').length>=2\", timeout=10000)",
+    "                pg.locator('#admin-category-list .admin-category', has_text='Account Management').click(timeout=5000)",
+    "                pg.wait_for_function(\"document.querySelectorAll('#admin-users .view-account-btn').length>=2\", timeout=5000)",
     "                pg.locator('#admin-page').evaluate(\"(e)=>e.scrollTop=e.scrollHeight\")",
     "                pg.wait_for_timeout(200)",
     "                btn=pg.locator('#admin-users .view-account-btn').nth(1); btn.evaluate(\"(e)=>e.scrollIntoView({block:'center'})\"); btn.click(force=True); pg.wait_for_timeout(1000)",
@@ -81,6 +81,11 @@ suite_lines[view_i:view_i+2] = [
 suite3 = "\n".join(suite_lines) + "\n"
 if "if bad: raise SystemExit(1)" not in suite3:
     suite3 += chr(10) + "if bad: raise SystemExit(1)" + chr(10)
+suite3 = suite3.replace(
+    "    for vpn,vp in VIEWPORTS.items():",
+    "    selected=set(filter(None,os.environ.get('ONLY_VIEWPORTS','').split(',')))\\n    for vpn,vp in VIEWPORTS.items():\\n        if selected and vpn not in selected: continue",
+    1
+)
 suite3_path.write_text(suite3, encoding="utf-8")
 
 # The SQL setup file is not part of the Android ZIP; keep the runtime quota tests,
