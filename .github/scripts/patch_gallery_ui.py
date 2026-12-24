@@ -27,22 +27,32 @@ render="""async function renderFilesPage(){
  const rt=++filesRenderToken,folder=activeFolder,q=($('file-search')?.value||'').trim().toLowerCase();
  const all=loadedFiles.filter(f=>!q||f.name.toLowerCase().includes(q));
  say('folder-file-count',all.length+' item'+(all.length===1?'':'s'));
- list.classList.add('gallery-items');list.replaceChildren();
+ list.classList.add('gallery-items');list.replaceChildren();list.onscroll=null;
  if(!all.length){empty(list,q?'No matching files in this folder.':'No files yet. Tap ＋ to add some.');return}
- const rows=[];
- for(let i=0;i<all.length;i+=30){
-  const batch=await Promise.all(all.slice(i,i+30).map(async f=>{
-   const path=currentUser.id+'/'+folder+'/'+f.name;
-   const {data:signed,error}=await client.storage.from('wallet-files').createSignedUrl(path,600);
-   return {f,path,url:error?null:signed?.signedUrl};
-  }));
-  if(rt!==filesRenderToken||folder!==activeFolder)return;rows.push(...batch);
- }
- if(rt!==filesRenderToken||folder!==activeFolder)return;
- rows.forEach(({f,path,url})=>list.append(buildFileRow(folder,f,path,url)));
+ let nextIndex=0,busy=false,done=false;
+ const loadMore=async()=>{
+  if(busy||done||rt!==filesRenderToken||folder!==activeFolder)return;
+  busy=true;
+  const batch=all.slice(nextIndex,nextIndex+24);
+  try{
+   const rows=await Promise.all(batch.map(async f=>{
+    const path=currentUser.id+'/'+folder+'/'+f.name;
+    const {data:signed,error}=await client.storage.from('wallet-files').createSignedUrl(path,600);
+    return {f,path,url:error?null:signed?.signedUrl};
+   }));
+   if(rt!==filesRenderToken||folder!==activeFolder)return;
+   rows.forEach(({f,path,url})=>list.append(buildFileRow(folder,f,path,url)));
+   nextIndex+=batch.length;done=nextIndex>=all.length;
+  }catch(e){
+   if(rt===filesRenderToken)empty(list,'Could not load files: '+(e.message||'Please try again.'));
+   done=true;
+  }finally{busy=false}
+  if(!done&&rt===filesRenderToken&&list.scrollHeight<=list.clientHeight+120)requestAnimationFrame(loadMore);
+ };
+ list.onscroll=()=>{if(!busy&&!done&&list.scrollTop+list.clientHeight>=list.scrollHeight-260)loadMore()};
+ await loadMore();
 }
-"""
-s=s[:a]+render+s[b:]
+"""s=s[:a]+render+s[b:]
 a=s.find("function buildFileRow("); b=s.find("// ---- Recycle Bin",a)
 if a<0 or b<0: raise SystemExit("File row/recycle boundary not found")
 row="""function buildFileRow(folder,f,path,url){
@@ -82,6 +92,8 @@ s=s[:a]+preview+s[b:]
 s=s.replace("$('preview-open-tab')?.addEventListener('click',()=>{if(previewUrl)window.open(previewUrl,'_blank','noopener,noreferrer')});","")
 app.write_text(s)
 h=html.read_text().replace('<button id="preview-open-tab" class="secondary-btn" type="button">Open in browser</button>','')
+h,n=re.subn(r'<div class="preview-foot"></div>','<div id="preview-foot" class="preview-foot"></div>',h,count=1)
+if n!=1: raise SystemExit("Preview action container was not assigned its required id")
 html.write_text(h)
 with css.open("a") as f:
  f.write("""
