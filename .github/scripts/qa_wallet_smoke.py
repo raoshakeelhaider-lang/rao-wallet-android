@@ -72,7 +72,7 @@ server = serve(str(root), port)
 results = []
 
 def check(label, ok, detail=""):
-    results.append((label, bool(ok), str(detail)[:500])
+    results.append((label, bool(ok), str(detail)[:500]))
 
 def open_folder(page, folder):
     page.click(f'.folder-card[data-folder="{folder}"]')
