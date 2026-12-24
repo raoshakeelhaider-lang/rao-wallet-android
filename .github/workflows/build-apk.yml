@@ -63,7 +63,7 @@ jobs:
           python3 -m pip install --quiet playwright
           python3 -m playwright install --with-deps chromium
           python3 .github/scripts/qa_wallet_smoke.py wallet_src
-          ONLY=android-360x740 python3 wallet_src/qa-tests/suite3.py
+          ONLY_VIEWPORTS=android-360x740,android-320x568 python3 wallet_src/qa-tests/suite3.py
           python3 wallet_src/qa-tests/suite2.py
 
       - name: Resize the gold launcher icon safely
