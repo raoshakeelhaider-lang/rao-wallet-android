@@ -17,6 +17,7 @@ mock_actions = r"""
     });
   }
   recompute();
+  rpcImpl.wallet_public_registration_open=async()=>({data:DB.settings.public_registration,error:null});
   fnImpl['wallet-file-actions']=async b=>{
     const folder=String(b.folder||''),name=String(b.name||''),uid=current.id;
     if(!['photos','videos','documents','audio'].includes(folder)||!name)throw new Error('Invalid test path');
