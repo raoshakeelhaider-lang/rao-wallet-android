@@ -16,7 +16,7 @@ js = app.read_text(encoding="utf-8")
 anchor = "document.querySelectorAll('[data-page]:not(.back-link)').forEach(b=>b.addEventListener('click',()=>openPage(b.dataset.page)));"
 if js.count(anchor) != 1:
     raise SystemExit("Expected exactly one bottom navigation binding point")
-replacement = anchor + """
+replacement = "document.querySelectorAll('[data-page]:not(.back-link):not(.nav-item)').forEach(b=>b.addEventListener('click',()=>openPage(b.dataset.page)));"+"""
 // Android WebView touch fallback: route bottom navigation taps from the nav container.
 const walletBottomNav = $('bottom-nav');
 walletBottomNav?.addEventListener('click', event => {
