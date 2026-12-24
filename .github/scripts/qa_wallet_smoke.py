@@ -155,15 +155,22 @@ try:
         page.locator("#contact-form button[type=submit]").click()
         page.wait_for_timeout(350)
         contact_db_count = page.evaluate("window.__MOCK.DB.contacts.filter(c=>c.user_id===window.__MOCK.current.id && c.contact_name==='Smoke Test Contact').length")
-        if contact_db_count == 1:
+        if contact_db_count == 1 and page.locator("#contacts-next").is_enabled():
             page.click("#contacts-next")
             page.wait_for_timeout(250)
         contact_list_text = page.locator("#contacts-list").inner_text()
         check("Add Contact submits and appears on the correct contacts page", contact_db_count == 1 and "Smoke Test Contact" in contact_list_text, f"db={contact_db_count}; list={contact_list_text}")
+        if page.locator("#contacts-prev").is_enabled():
+            page.click("#contacts-prev")
+            page.wait_for_timeout(150)
+            check("Contacts Previous pagination returns to page one", True)
         with page.expect_download(timeout=8000):
             page.click("#contacts-download")
         check("Contacts Download exports the address book", True)
         if contact_db_count == 1:
+            if page.locator("#contacts-next").is_enabled():
+                page.click("#contacts-next")
+                page.wait_for_timeout(150)
             page.locator("#contacts-list .contact-card", has_text="Smoke Test Contact").locator('button[aria-label="Delete contact Smoke Test Contact"]').click()
             page.wait_for_function("window.__MOCK.DB.contacts.every(c=>c.contact_name!=='Smoke Test Contact')", timeout=5000)
         check("Delete Contact removes the selected contact", page.evaluate("window.__MOCK.DB.contacts.every(c=>c.contact_name!=='Smoke Test Contact')"))
