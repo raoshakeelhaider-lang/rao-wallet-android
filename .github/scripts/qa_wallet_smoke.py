@@ -145,6 +145,9 @@ try:
         check("Android resume consumes reauthentication and protects file picker", "override fun onResume()" in native and "consumePendingReauth()" in native and "filePickerActive = true" in native)
         check("Android picker preserves URI access and multi-file selections", "FLAG_GRANT_READ_URI_PERMISSION" in native and "clipData" in native and "distinct().toTypedArray()" in native)
         check("Android download bridge saves media through DownloadManager", "fun downloadFile" in native and "DownloadManager.Request" in native and "MimeTypeMap" in native and "Environment.DIRECTORY_PICTURES" in native)
+        app_source = (root / "app.js").read_text(encoding="utf-8")
+        check("Android exports save generated CSV/ZIP files through MediaStore", "fun saveBlob(base64Data: String" in native and "MediaStore.Downloads.EXTERNAL_CONTENT_URI" in native and "MediaStore.MediaColumns.RELATIVE_PATH" in native and "window.WalletNative?.saveBlob" in app_source)
+        check("Admin account downloads call the native DownloadManager bridge", "window.WalletNative.downloadFile(file.download_url,file.name,mime)" in app_source)
         page = new_page(browser, port, (360, 740), "userA")
         check("initial screen has no JavaScript errors", not page.errors, page.errors)
 
@@ -301,6 +304,25 @@ try:
         check("Returning from background shows sign-in instead of restoring wallet", resume_page.locator("#wallet-view:not(.hidden)").count() == 0 and signed_out_count == 1, f"signed_out={signed_out_count}")
         check("Reauthentication path has no JavaScript errors", not resume_errors, resume_errors)
         ctx.close()
+
+        admin_page = new_page(browser, port, (360, 740), "admin")
+        admin_page.evaluate("window.WalletNative={downloadFile:(url,name,mime)=>{window.__NATIVE_DOWNLOAD={url,name,mime};return true},saveBlob:(data,name,mime)=>{window.__NATIVE_BLOB={data,name,mime};return true}}")
+        admin_page.click('#bottom-nav [data-page="admin"]')
+        admin_page.wait_for_selector('#admin-page:not(.hidden)', timeout=4000)
+        admin_page.locator('#admin-category-list .admin-category', has_text='Account Management').click(timeout=5000)
+        admin_page.wait_for_function("document.querySelectorAll('#admin-users .view-account-btn').length>=2", timeout=5000)
+        admin_page.locator('#admin-users .view-account-btn').nth(1).click(force=True)
+        admin_page.wait_for_function("document.querySelectorAll('#admin-account-content button').length>0", timeout=5000)
+        download_button = admin_page.locator('#admin-account-content button', has_text='Download').first
+        if download_button.count():
+            download_button.click()
+            admin_page.wait_for_function("!!window.__NATIVE_DOWNLOAD", timeout=3000)
+            check("Admin account Download invokes Android DownloadManager", bool(admin_page.evaluate("window.__NATIVE_DOWNLOAD")))
+        else:
+            check("Admin account Download invokes Android DownloadManager", False, "No signed file download button was rendered")
+        admin_page.evaluate("downloadBlob(new Blob(['wallet-export-test'],{type:'text/csv'}),'wallet-test.csv')")
+        admin_page.wait_for_function("!!window.__NATIVE_BLOB", timeout=3000)
+        check("Generated CSV/ZIP downloads use the Android MediaStore bridge", admin_page.evaluate("window.__NATIVE_BLOB?.name==='wallet-test.csv' && window.__NATIVE_BLOB?.mime==='text/csv'"))
         browser.close()
 finally:
     server.shutdown()
