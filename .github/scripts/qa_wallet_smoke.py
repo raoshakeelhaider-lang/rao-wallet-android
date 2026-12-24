@@ -323,6 +323,27 @@ try:
         admin_page.evaluate("downloadBlob(new Blob(['wallet-export-test'],{type:'text/csv'}),'wallet-test.csv')")
         admin_page.wait_for_function("!!window.__NATIVE_BLOB", timeout=3000)
         check("Generated CSV/ZIP downloads use the Android MediaStore bridge", admin_page.evaluate("window.__NATIVE_BLOB?.name==='wallet-test.csv' && window.__NATIVE_BLOB?.mime==='text/csv'"))
+        admin_page.context.close()
+
+        # Exercise the real UI login and logout handlers with the isolated Auth mock.
+        auth_ctx = browser.new_context(viewport={"width":360,"height":740}, is_mobile=True, has_touch=True, service_workers="block")
+        auth_ctx.route("**/*", lambda route: route.abort() if route.request.url.endswith("/vendor/supabase.min.js") else (route.continue_() if route.request.url.startswith(f"http://127.0.0.1:{port}") else route.abort()))
+        auth_ctx.add_init_script("window.__MOCK_AS='userA';window.__MOCK_SIGNED_OUT=true;" + MOCK)
+        auth_page = auth_ctx.new_page()
+        auth_errors=[]
+        auth_page.on("pageerror",lambda error:auth_errors.append(str(error)))
+        auth_page.goto(f"http://127.0.0.1:{port}/index.html")
+        auth_page.wait_for_selector("#auth-view:not(.hidden)",timeout=5000)
+        auth_page.fill("#login-email","usera@example.com")
+        auth_page.fill("#login-password","TestPassword#123")
+        auth_page.locator("#login-form button[type=submit]").click()
+        auth_page.wait_for_selector("#wallet-view:not(.hidden)",timeout=5000)
+        check("Sign in submits credentials and opens the wallet",auth_page.locator("#wallet-view:not(.hidden)").count()==1)
+        auth_page.locator("#logout-btn").click()
+        auth_page.wait_for_selector("#auth-view:not(.hidden)",timeout=5000)
+        check("Log out clears the session and returns to sign in",auth_page.locator("#auth-view:not(.hidden)").count()==1 and auth_page.locator("#wallet-view:not(.hidden)").count()==0)
+        check("Sign in and log out have no JavaScript errors",not auth_errors,auth_errors)
+        auth_ctx.close()
         browser.close()
 finally:
     server.shutdown()
