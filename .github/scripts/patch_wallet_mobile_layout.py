@@ -297,4 +297,71 @@ styles += """
 }
 """;
 css.write_text(styles, encoding="utf-8")
+
+styles += """
+
+/* Root cause fix: the page had no bounded scrollport because main retained
+   min-height sizing instead of a fixed flex viewport. Bound main first, then
+   let each long-form page own its vertical scroll area above bottom navigation. */
+@media (max-width: 760px) {
+  html, body { width:100%; height:100%; min-height:100%; overflow:hidden !important; }
+  .app-shell {
+    display:flex !important; flex-direction:column !important;
+    width:100% !important; height:100dvh !important;
+    min-height:0 !important; max-height:100dvh !important;
+    overflow:hidden !important;
+  }
+  .app-shell > .topbar { flex:0 0 78px !important; min-height:78px !important; }
+  .app-shell > main {
+    display:block !important; position:relative !important;
+    flex:1 1 0% !important; height:0 !important;
+    min-height:0 !important; max-height:none !important;
+    overflow:hidden !important;
+    padding:4px 0 calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing:border-box !important;
+  }
+  .app-shell > main > .page:not(.hidden) {
+    display:block !important; position:relative !important;
+    width:100% !important; height:100% !important;
+    min-height:0 !important; max-height:100% !important;
+    margin:0 auto !important; flex:1 1 0% !important;
+    overflow-x:hidden !important; overflow-y:auto !important;
+    overscroll-behavior-y:contain !important;
+    -webkit-overflow-scrolling:touch !important;
+    padding:0 0 20px !important;
+    box-sizing:border-box !important;
+  }
+  .app-shell > main > .page:not(.hidden) > .content-card {
+    display:block !important; width:100% !important;
+    height:auto !important; min-height:0 !important;
+    max-height:none !important; overflow:visible !important;
+    flex:none !important;
+  }
+  #settings-page .settings-category-panels,
+  #settings-page .settings-category-panel,
+  #settings-page .settings-category-list {
+    height:auto !important; max-height:none !important;
+    min-height:0 !important; overflow:visible !important;
+  }
+  #admin-page:not(.admin-detail-open) > .admin-banner,
+  #admin-page:not(.admin-detail-open) > .admin-stats,
+  #admin-page:not(.admin-detail-open) > #admin-stats-error,
+  #admin-page:not(.admin-detail-open) > #admin-category-list {
+    display:block !important; visibility:visible !important;
+  }
+  #admin-page:not(.admin-detail-open) > .admin-stats {
+    display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+    width:100% !important; height:auto !important; min-height:0 !important;
+    overflow:visible !important;
+  }
+  #admin-page:not(.admin-detail-open) > .admin-stats article {
+    display:block !important; visibility:visible !important;
+    min-width:0 !important; min-height:88px !important;
+  }
+  #admin-page:not(.admin-detail-open) #admin-total-users {
+    display:block !important; visibility:visible !important; opacity:1 !important;
+  }
+}
+"""
+
 print("Applied mobile page scrolling, settings reachability and admin dashboard visibility.")
