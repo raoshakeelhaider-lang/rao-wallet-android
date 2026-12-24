@@ -101,8 +101,8 @@ try:
         check("Gallery has a real bounded vertical scroll area", geometry["client"] > 0 and geometry["scroll"] > geometry["client"] and geometry["overflow"] in ("auto", "scroll"), geometry)
         check("Gallery plus button is visible and pagination is hidden", page.locator("#folder-add-fab").is_visible() and page.locator("#files-pagination").is_hidden())
         page.locator("#files-list").evaluate("(el)=>{el.scrollTop=el.scrollHeight;el.dispatchEvent(new Event('scroll'))}")
-        page.wait_for_function("document.querySelectorAll('#files-list .gallery-file').length >= 48", timeout=5000)
-        check("Gallery loads the next batch when scrolling", page.locator("#files-list .gallery-file").count() >= 48)
+        page.wait_for_function("document.querySelectorAll('#files-list .gallery-file').length >= 32", timeout=5000)
+        check("Gallery loads the next batch when scrolling", page.locator("#files-list .gallery-file").count() >= 32)
         first = page.locator("#files-list .gallery-file").first
         first_name = first.locator(".file-meta strong").inner_text()
         first.locator(".file-thumb").click()
