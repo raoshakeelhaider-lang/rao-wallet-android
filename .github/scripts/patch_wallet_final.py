@@ -39,7 +39,7 @@ upload = """async function uploadSelectedFiles(files){
   const path=currentUser.id+'/'+activeFolder+'/'+Date.now()+'-'+i+'-'+safe;
   let reserved=false,uploaded=false,lastError=null;
   try{
-   say('upload-message','Uploading '+(i+1)+' of '+total+': '+f.name);
+   const status=$('upload-message');status?.classList.add('is-loading');say('upload-message','Loading...');
    const {error:reserveError}=await client.rpc('wallet_reserve_storage_upload',{p_object_name:path,p_expected_size:f.size});
    if(reserveError)throw new Error('Storage reservation failed: '+reserveError.message);
    reserved=true;
@@ -60,7 +60,7 @@ upload = """async function uploadSelectedFiles(files){
    failed.push(f.name+': '+(e.message||'Unknown error'));
   }
  }
- say('upload-message',done+' of '+total+' file(s) uploaded.'+(failed.length?' Errors: '+failed.join(' | '):''));
+ $('upload-message')?.classList.remove('is-loading');say('upload-message',done+' of '+total+' file(s) uploaded.'+(failed.length?' Errors: '+failed.join(' | '):''));
  filePage=1;await loadFiles();await refreshStorage();
 }
 """
@@ -106,6 +106,10 @@ if 'fun downloadFile(url: String, filename: String, mimeType: String): Boolean' 
 # Fill the available folder card with one continuous scrollable grid.
 c += """
 /* Continuous folder gallery: no pagination footer or blank gap. */
+@keyframes wallet-upload-spin{to{transform:rotate(360deg)}}
+.upload-status.is-loading{color:#e27689!important;font-weight:700!important}
+.upload-status.is-loading:after{content:'';display:inline-block;width:9px;height:9px;margin-left:8px;border:2px dotted currentColor;border-radius:50%;vertical-align:middle;animation:wallet-upload-spin .8s linear infinite}
+
 #folder-page.gallery-mode{height:calc(100dvh - 190px)!important;min-height:0!important;max-height:calc(100dvh - 190px)!important}
 #folder-page.gallery-mode>#files-area{padding:0!important;margin:0!important;gap:0!important;flex:1 1 auto!important;min-height:0!important;height:100%!important;overflow:hidden!important}
 #folder-page.gallery-mode #files-area .file-tools,#folder-page.gallery-mode #files-area #files-pagination{display:none!important}
