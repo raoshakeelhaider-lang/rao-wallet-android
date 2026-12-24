@@ -43,7 +43,7 @@ if "fnImpl['wallet-file-actions']" not in mock:
     mock_path.write_text(mock.replace(anchor, mock_actions + "\n" + anchor, 1), encoding="utf-8")
 
 sys.path.insert(0, str(qa))
-from harness import serve, new_page
+from harness import serve, new_page, MOCK
 from playwright.sync_api import sync_playwright
 
 port = 9937
@@ -64,6 +64,9 @@ def open_folder(page, folder):
 try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
+        native = (root / "android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt").read_text(encoding="utf-8")
+        check("Android lifecycle marks app background for reauthentication", "override fun onStop()" in native and "if (!filePickerActive && pageLoaded)" in native)
+        check("Android resume consumes reauthentication and protects file picker", "override fun onResume()" in native and "consumePendingReauth()" in native and "filePickerActive = true" in native)
         page = new_page(browser, port, (360, 740), "userA")
         check("initial screen has no JavaScript errors", not page.errors, page.errors)
 
@@ -150,6 +153,19 @@ try:
             page.wait_for_timeout(180)
             check(f"Bottom navigation opens {name}", page.locator(f"#{name}-page:not(.hidden)").count() == 1)
 
+        # Simulate the native bridge reporting that Android returned from background.
+        ctx = browser.new_context(viewport={"width": 360, "height": 740}, is_mobile=True, has_touch=True, service_workers="block")
+        ctx.route("**/*", lambda route: route.continue_() if route.request.url.startswith(f"http://127.0.0.1:{port}") else route.abort())
+        ctx.add_init_script("window.__MOCK_AS='userA';window.WalletNative={consumePendingReauth:()=>true};" + MOCK)
+        resume_page = ctx.new_page()
+        resume_errors = []
+        resume_page.on("pageerror", lambda error: resume_errors.append(str(error)))
+        resume_page.goto(f"http://127.0.0.1:{port}/index.html")
+        resume_page.wait_for_selector("#auth-view:not(.hidden)", timeout=5000)
+        signed_out_count = resume_page.evaluate("window.__SIGNED_OUT_COUNT||0")
+        check("Returning from background shows sign-in instead of restoring wallet", resume_page.locator("#wallet-view:not(.hidden)").count() == 0 and signed_out_count == 1, f"signed_out={signed_out_count}")
+        check("Reauthentication path has no JavaScript errors", not resume_errors, resume_errors)
+        ctx.close()
         browser.close()
 finally:
     server.shutdown()
