@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import sys
+import re, sys
 root=Path(sys.argv[1]).resolve()
 app=root/'app.js'; html=root/'index.html'; css=root/'style.css'
 kt=root/'android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt'
