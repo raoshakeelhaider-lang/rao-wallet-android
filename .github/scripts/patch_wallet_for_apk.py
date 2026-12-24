@@ -62,8 +62,13 @@ s = once(s,
     "auth state")
 s = s.replace("$('login-otp-form')?.classList.add('hidden');if($('login-otp'))$('login-otp').value='';pendingLoginEmail='';", "")
 s = s.replace("$('login-otp-form')?.classList.add('hidden');", "")
+anchor = "function showWallet(user){"
+reauth = """window.walletRequireForegroundSignIn=async()=>{if(window.__walletReauthInProgress)return;window.__walletReauthInProgress=true;try{if(client)await client.auth.signOut({scope:'local'})}catch(e){console.warn('Local sign-out failed',e)}finally{showAuth();say('auth-message','The app was minimized. Please sign in again to continue.');window.__walletReauthInProgress=false}};
+"""
+if s.count(anchor) != 1:
+    raise SystemExit("Wallet sign-in insertion point not found")
+s = s.replace(anchor, reauth + anchor, 1)
 s = s.replace("window.__walletRequireReauth=false;", "")
-s = s.replace("window.walletRequireForegroundSignIn=async()=>{window.__walletRequireReauth=true;try{if(client)await client.auth.signOut()}finally{showAuth();say('auth-message','The app was minimized. Please sign in again to continue.')}};", "")
 
 a = s.index("$('login-form').addEventListener('submit',async e=>{")
 b = s.index("$('signup-form').addEventListener('submit',async e=>{", a)
@@ -158,6 +163,7 @@ main.write_text("""package com.raosignature.wallet
 import android.net.Uri
 import android.os.Bundle
 import android.webkit.ValueCallback
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -170,15 +176,21 @@ class MainActivity : AppCompatActivity() {
     private lateinit var assetLoader: WebViewAssetLoader
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private val fileChooserRequestCode = 7401
+    private val prefs by lazy { getSharedPreferences("wallet_lifecycle", MODE_PRIVATE) }
+    @Volatile private var pendingReauth = false
+    private var pageLoaded = false
+    private var filePickerActive = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingReauth = prefs.getBoolean("pending_reauth", false)
         assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
         web = WebView(this)
         setContentView(web)
+        web.addJavascriptInterface(WalletBridge(), "WalletNative")
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.settings.allowFileAccess = false
@@ -194,10 +206,12 @@ class MainActivity : AppCompatActivity() {
                 filePathCallback?.onReceiveValue(null)
                 filePathCallback = callback
                 return try {
+                    filePickerActive = true
                     startActivityForResult(params.createIntent(), fileChooserRequestCode)
                     true
                 } catch (_: Exception) {
                     filePathCallback = null
+                    filePickerActive = false
                     callback.onReceiveValue(null)
                     false
                 }
@@ -205,6 +219,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                pageLoaded = true
+                applyPendingReauth()
+            }
+
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) =
                 assetLoader.shouldInterceptRequest(request.url)
 
@@ -216,10 +235,41 @@ class MainActivity : AppCompatActivity() {
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
     }
 
+    override fun onStop() {
+        if (!filePickerActive && pageLoaded) {
+            pendingReauth = true
+            prefs.edit().putBoolean("pending_reauth", true).apply()
+        }
+        super.onStop()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyPendingReauth()
+    }
+
+    private fun applyPendingReauth() {
+        if (!pageLoaded || !pendingReauth || !::web.isInitialized) return
+        pendingReauth = false
+        prefs.edit().remove("pending_reauth").apply()
+        web.post { web.evaluateJavascript("window.walletRequireForegroundSignIn && window.walletRequireForegroundSignIn();", null) }
+    }
+
+    inner class WalletBridge {
+        @JavascriptInterface
+        fun consumePendingReauth(): Boolean {
+            val required = pendingReauth || prefs.getBoolean("pending_reauth", false)
+            pendingReauth = false
+            prefs.edit().remove("pending_reauth").apply()
+            return required
+        }
+    }
+
     @Deprecated("Deprecated in Android API")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != fileChooserRequestCode) return
+        filePickerActive = false
         val callback = filePathCallback ?: return
         filePathCallback = null
         val results = if (resultCode == RESULT_OK) WebChromeClient.FileChooserParams.parseResult(resultCode, data) else null
