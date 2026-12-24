@@ -76,7 +76,7 @@ suite_lines[view_i:view_i+2] = [
     "            except Exception as exc:",
     "                rec(vpn,f'[{mode}] View Account shows that user only',False,str(exc))",
 ]
-suite3 = "\\n".join(suite_lines) + "\\n"
+suite3 = "\n".join(suite_lines) + "\n"
 suite3_path.write_text(suite3, encoding="utf-8")
 
 sys.path.insert(0, str(qa))
