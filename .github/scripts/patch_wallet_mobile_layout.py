@@ -106,9 +106,9 @@ styles += """
 }
 """
 
+styles += """
 /* Final bounded-scroll correction: flex children must be allowed to shrink
    below their content size so the grid itself, not the page, scrolls. */
-styles += """
 @media (max-width: 760px) {
   main > .page { min-height: 0 !important; overflow: hidden !important; }
   #folder-page.gallery-mode {
