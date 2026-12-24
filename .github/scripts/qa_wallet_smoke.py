@@ -168,6 +168,8 @@ try:
         geometry = page.locator("#files-list").evaluate("(el)=>({client:el.clientHeight,scroll:el.scrollHeight,overflow:getComputedStyle(el).overflowY,display:getComputedStyle(el).display,columns:getComputedStyle(el).gridTemplateColumns,rows:getComputedStyle(el).gridTemplateRows,items:[...el.children].slice(0,4).map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height),Math.round(r.y)]}),parent:el.parentElement.getBoundingClientRect().height})")
         check("Photos opens in gallery mode and shows a bounded first batch", count >= 8 and count <= 24, count)
         check("Gallery has a real bounded vertical scroll area", geometry["client"] > 0 and geometry["scroll"] > geometry["client"] and geometry["overflow"] in ("auto", "scroll"), geometry)
+        tile_layout = page.locator("#files-list").evaluate("""el=>{const rs=[...el.children].filter(x=>x.classList.contains('gallery-file')).map(x=>x.getBoundingClientRect());let overlap=false;for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++)if(rs[i].left<rs[j].right-1&&rs[i].right>rs[j].left+1&&rs[i].top<rs[j].bottom-1&&rs[i].bottom>rs[j].top+1)overlap=true;return {display:getComputedStyle(el).display,columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,overlap,count:rs.length}}""")
+        check("Media tiles use a two-column grid with no overlapping cards", tile_layout["display"] == "grid" and tile_layout["columns"] == 2 and not tile_layout["overlap"], tile_layout)
         check("Gallery plus button is visible and pagination footer is removed", page.locator("#folder-add-fab").is_visible() and not page.locator("#files-pagination").is_visible())
         check("Global connection status is visible", page.locator("#network-status").is_visible())
         check("Connection status sits inline beside SPACE", page.locator(".brand small #network-status").count() == 1)
@@ -269,6 +271,9 @@ try:
         page.click('#bottom-nav [data-page="home"]')
         open_folder(page, "contacts")
         check("My Contacts stays outside gallery mode", page.locator("#folder-page.gallery-mode").count() == 0)
+        contacts_geometry = page.locator("#contacts-area").evaluate("""el=>({width:el.getBoundingClientRect().width,viewport:innerWidth,listHeight:el.querySelector('#contacts-list').getBoundingClientRect().height,overflow:getComputedStyle(el.querySelector('#contacts-list')).overflowY})""")
+        check("My Contacts uses the full available mobile page width", contacts_geometry["width"] >= contacts_geometry["viewport"] - 32, contacts_geometry)
+        check("Contacts list has its own usable vertical scroll region", contacts_geometry["listHeight"] > 0 and contacts_geometry["overflow"] in ("auto","scroll"), contacts_geometry)
         page.click("#contact-add-fab")
         page.fill("#contact-name", "Smoke Test Contact")
         page.fill("#contact-phone", "+923001234567")
@@ -298,9 +303,11 @@ try:
 
         # Every bottom navigation destination responds.
         for name in ["storage", "security", "settings", "about"]:
-            page.click(f'#bottom-nav [data-page="{name}"]')
-            page.wait_for_timeout(180)
-            check(f"Bottom navigation opens {name}", page.locator(f"#{name}-page:not(.hidden)").count() == 1)
+            target = page.locator(f'#bottom-nav [data-page="{name}"]')
+            bounds = target.bounding_box()
+            page.touchscreen.tap(bounds["x"] + bounds["width"]/2, bounds["y"] + bounds["height"]/2)
+            page.wait_for_timeout(220)
+            check(f"Real touch opens {name} and does not open a folder", page.locator(f"#{name}-page:not(.hidden)").count() == 1 and page.locator("#folder-page:not(.hidden)").count() == 0)
 
         # Static integration checks for PIN recovery. The real OTP is intentionally not consumed in automated QA.
         html_source = (root / "index.html").read_text(encoding="utf-8")
