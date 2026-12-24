@@ -68,6 +68,7 @@ if view_i is None:
     raise SystemExit("View Account test line not found")
 suite_lines[view_i:view_i+2] = [
     "            try:",
+    "                pg.locator('#admin-category-list .admin-category', has_text='Account Management').click()",
     "                pg.wait_for_function(\"document.querySelectorAll('#admin-users .view-account-btn').length>=2\", timeout=10000)",
     "                pg.locator('#admin-page').evaluate(\"(e)=>e.scrollTop=e.scrollHeight\")",
     "                pg.wait_for_timeout(200)",
@@ -78,6 +79,11 @@ suite_lines[view_i:view_i+2] = [
     "                rec(vpn,f'[{mode}] View Account shows that user only',False,str(exc))",
 ]
 suite3 = "\n".join(suite_lines) + "\n"
+suite3 = suite3.replace(
+    "json.dump(R,open(os.path.join(HERE,'suite3_results.json'),'w'),ensure_ascii=False,indent=1)",
+    "json.dump(R,open(os.path.join(HERE,'suite3_results.json'),'w'),ensure_ascii=False,indent=1)\\nif bad: raise SystemExit(1)",
+    1
+)
 suite3_path.write_text(suite3, encoding="utf-8")
 
 sys.path.insert(0, str(qa))
