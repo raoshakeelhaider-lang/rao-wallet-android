@@ -227,8 +227,6 @@ styles += """
 }
 
 """
-css.write_text(styles, encoding="utf-8")
-
 styles += """
 /* Correct the eight responsive failures: the generic page overflow:hidden
    rule was overriding the page scrollers. Keep each page bounded to the
@@ -272,9 +270,31 @@ styles += """
     overflow: visible !important;
   }
   #admin-page .admin-stats {
+    display: grid !important;
     position: relative !important;
     width: 100% !important;
+    min-height: 0 !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    overflow: visible !important;
   }
+  #admin-page > .admin-banner,
+  #admin-page > .admin-stats,
+  #admin-page > .content-card {
+    display: block !important;
+    flex: none !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  #admin-page > .admin-stats { display: grid !important; }
+  #admin-page .admin-stats article {
+    display: block !important;
+    min-height: 88px !important;
+    visibility: visible !important;
+  }
+  #admin-page #admin-total-users { display: inline-block !important; visibility: visible !important; }
 }
 """;
-print("Applied stable mobile contacts, gallery and navigation layout.")
+css.write_text(styles, encoding="utf-8")
+print("Applied mobile page scrolling, settings reachability and admin dashboard visibility.")
