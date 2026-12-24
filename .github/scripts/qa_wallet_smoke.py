@@ -110,6 +110,22 @@ try:
         check("Move to Trash moves the file out of its folder", trashed, first_name)
         check("gallery flow has no JavaScript errors", not page.errors, page.errors)
 
+        # All remaining non-contacts folders use the same responsive gallery and preview.
+        for folder in ["videos", "documents", "audio"]:
+            page.click('#bottom-nav [data-page="home"]')
+            open_folder(page, folder)
+            page.wait_for_selector("#folder-page.gallery-mode", timeout=5000)
+            page.wait_for_function("document.querySelectorAll('#files-list .gallery-file').length > 0", timeout=5000)
+            folder_count = page.locator("#files-list .gallery-file").count()
+            check(f"{folder} opens and renders its file list", folder_count > 0, folder_count)
+            page.locator("#files-list .file-thumb").first.click()
+            page.wait_for_selector("#preview-overlay:not(.hidden)", timeout=3000)
+            folder_actions = page.locator("#preview-foot .preview-action-label").all_text_contents()
+            check(f"{folder} preview provides the three file actions", folder_actions == ["Download", "Report", "Move to Trash"], folder_actions)
+            page.click("#preview-close")
+            page.wait_for_function("document.getElementById('preview-overlay').classList.contains('hidden')", timeout=3000)
+        check("all folder previews have no JavaScript errors", not page.errors, page.errors)
+
         # Recycle Bin restore and permanent delete.
         page.click('#bottom-nav [data-page="home"]')
         open_folder(page, "recycle")
