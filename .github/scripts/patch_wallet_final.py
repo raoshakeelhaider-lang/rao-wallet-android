@@ -27,6 +27,46 @@ old="action('⇩','Download',async()=>{if(!previewContext)return;try{const {data
 new="action('⇩','Download',async()=>{if(!previewContext)return;try{const {data,error}=await client.storage.from('wallet-files').createSignedUrl(previewContext.path,3600);if(error||!data?.signedUrl)throw error||new Error('Could not create a download link');const mime=({image:'image/*',video:'video/*',audio:'audio/*'})[kind]||'application/octet-stream';if(window.WalletNative?.downloadFile){if(!window.WalletNative.downloadFile(data.signedUrl,previewContext.filename,mime))throw new Error('Android could not start the download');alert('Download started. Check your Gallery or Downloads.')}else{const {data:blob,error:de}=await client.storage.from('wallet-files').download(previewContext.path);if(de)throw de;downloadBlob(blob,previewContext.filename)}}catch(e){alert('Download failed: '+(e.message||'Unknown error'))}});"
 if old in s: s=s.replace(old,new,1)
 elif 'WalletNative?.downloadFile' not in s: raise SystemExit('Download action not found')
+# Retry transient storage failures so uploads tolerate unstable mobile networks.
+upload = """async function uploadSelectedFiles(files){
+ if(!client||!currentUser||!files?.length)return;
+ let done=0,failed=[];const total=files.length;
+ for(let i=0;i<total;i++){
+  const f=files[i];
+  if(f.size>50*1024*1024){failed.push(f.name+': exceeds 50 MB');continue}
+  if(f.size<=0){failed.push(f.name+': empty file');continue}
+  const safe=f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const path=currentUser.id+'/'+activeFolder+'/'+Date.now()+'-'+i+'-'+safe;
+  let reserved=false,uploaded=false,lastError=null;
+  try{
+   say('upload-message','Uploading '+(i+1)+' of '+total+': '+f.name);
+   const {error:reserveError}=await client.rpc('wallet_reserve_storage_upload',{p_object_name:path,p_expected_size:f.size});
+   if(reserveError)throw new Error('Storage reservation failed: '+reserveError.message);
+   reserved=true;
+   for(let attempt=1;attempt<=3&&!uploaded;attempt++){
+    const {error}=await client.storage.from('wallet-files').upload(path,f,{upsert:false,contentType:f.type||'application/octet-stream'});
+    if(!error){uploaded=true;break}
+    lastError=error;
+    try{
+     const {data:existing,error:listError}=await client.storage.from('wallet-files').list(currentUser.id+'/'+activeFolder,{search:path.split('/').pop(),limit:5});
+     if(!listError&&existing?.some(x=>x.id!==null&&x.name===path.split('/').pop())){uploaded=true;break}
+    }catch{}
+    if(attempt<3){say('upload-message','Connection interrupted. Retrying '+f.name+' ('+(attempt+1)+'/3)…');await new Promise(resolve=>setTimeout(resolve,1200*attempt))}
+   }
+   if(!uploaded)throw new Error('Upload failed after 3 attempts: '+(lastError?.message||'Network or storage error'));
+   done++;reserved=false;logWalletActivity('file_uploaded',{folder:activeFolder,name:f.name,size:f.size});
+  }catch(e){
+   if(reserved){try{await client.rpc('wallet_release_storage_upload',{p_object_name:path})}catch(cleanupError){console.warn('Upload reservation cleanup failed',cleanupError)}}
+   failed.push(f.name+': '+(e.message||'Unknown error'));
+  }
+ }
+ say('upload-message',done+' of '+total+' file(s) uploaded.'+(failed.length?' Errors: '+failed.join(' | '):''));
+ filePage=1;await loadFiles();await refreshStorage();
+}
+"""
+s,n=re.subn(r"async function uploadSelectedFiles\(files\)\{.*?(?=\$\('file-input'\)\.addEventListener)",upload,s,count=1,flags=re.S)
+if n!=1: raise SystemExit("Could not install retry-capable uploader")
+
 # No Previous/Next bar inside scrolling folders.
 s=s.replace("$('files-prev')?.addEventListener('click',()=>{if(filePage>1){filePage--;if($('files-list'))$('files-list').scrollTop=0;renderFilesPage()}});$('files-next')?.addEventListener('click',()=>{filePage++;if($('files-list'))$('files-list').scrollTop=0;renderFilesPage()});","")
 # Native bridge for secure signed download links.
