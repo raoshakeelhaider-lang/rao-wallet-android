@@ -118,7 +118,7 @@ s = s.replace("{redirectTo:location.href.split('#')[0]}", "{redirectTo:'https://
 lines = s.splitlines()
 for i, line in enumerate(lines):
     if line.startswith("if(client){client.auth.getSession()"):
-        lines[i] = "if(client){client.auth.getSession().then(({data})=>{if(data.session&&!hasAuthCallback&&!currentUser)showWallet(data.session.user)});client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){showPasswordRecovery();return}if(event==='SIGNED_OUT')showAuth();else if(session?.user&&!currentUser&&!hasAuthCallback)showWallet(session.user)})}else say('auth-message',SUPABASE_CONFIGURED?'Supabase client unavailable. Check internet connection.':'Connect a separate Testing Supabase project in app.js before using this Testing Copy. Production backend is intentionally disconnected.')"
+        lines[i] = "if(client){const forceSignIn=!!window.WalletNative?.consumePendingReauth?.();if(forceSignIn){window.walletRequireForegroundSignIn()}else{client.auth.getSession().then(({data})=>{if(data.session&&!hasAuthCallback&&!currentUser)showWallet(data.session.user)});}client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){showPasswordRecovery();return}if(event==='SIGNED_OUT')showAuth();else if(session?.user&&!currentUser&&!hasAuthCallback)showWallet(session.user)})}else say('auth-message',SUPABASE_CONFIGURED?'Supabase client unavailable. Check internet connection.':'Connect a separate Testing Supabase project in app.js before using this Testing Copy. Production backend is intentionally disconnected.')"
         break
 else:
     raise SystemExit("Auth session restoration handler not found")
