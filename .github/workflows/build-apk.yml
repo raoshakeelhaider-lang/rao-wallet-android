@@ -31,7 +31,17 @@ jobs:
         run: |
           python3 .github/scripts/patch_wallet_for_apk.py wallet_src
           python3 .github/scripts/patch_gallery_ui.py wallet_src
+          # The gallery patch runs after the main packaging script, so explicitly
+          # refresh the Android WebView bundle with the final patched web assets.
+          cp wallet_src/app.js wallet_src/android-native/app/src/main/assets/www/app.js
+          cp wallet_src/index.html wallet_src/android-native/app/src/main/assets/www/index.html
+          cp wallet_src/style.css wallet_src/android-native/app/src/main/assets/www/style.css
           node --check wallet_src/app.js
+          node --check wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "gallery-mode" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "openPreview" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "wallet-file-actions" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "preview-action-label" wallet_src/android-native/app/src/main/assets/www/style.css
           test -f wallet_src/android-native/app/src/main/assets/www/index.html
           test -f wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F 'appassets.androidplatform.net/assets/www/index.html' wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
