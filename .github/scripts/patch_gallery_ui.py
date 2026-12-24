@@ -99,11 +99,11 @@ html.write_text(h)
 with css.open("a") as f:
  f.write("""
 /* Full-screen gallery for all folders except My Contacts. */
-#folder-page.gallery-mode{display:flex!important;flex-direction:column!important;gap:0!important;height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important}
+#folder-page.gallery-mode{display:flex!important;flex-direction:column!important;gap:0!important;height:calc(100vh - 190px)!important;height:calc(100dvh - 190px)!important;min-height:0!important;max-height:calc(100dvh - 190px)!important;overflow:hidden!important}
 #folder-page.gallery-mode>.back-link,#folder-page.gallery-mode>.page-heading{display:none!important}
 #folder-page.gallery-mode>#files-area{position:relative!important;display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;height:100%!important;overflow:hidden!important;padding:0 0 68px!important;margin:0!important}
 #folder-page.gallery-mode #files-area .file-tools,#folder-page.gallery-mode #files-area #files-pagination{display:none!important}
-#folder-page.gallery-mode #files-list.gallery-items{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;align-content:start!important;align-items:start!important;flex:1 1 auto!important;min-height:0!important;height:100%!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;padding:8px 2px 16px!important}
+#folder-page.gallery-mode #files-list.gallery-items{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;align-content:start!important;align-items:start!important;flex:1 1 0!important;min-height:0!important;height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;padding:8px 2px 16px!important}
 #folder-page.gallery-mode #files-list>.gallery-file{display:flex!important;flex-direction:column!important;min-width:0!important;height:auto!important;min-height:0!important;padding:0!important;overflow:hidden!important;border:1px solid var(--line)!important;border-radius:13px!important;background:var(--panel2)!important}
 #folder-page.gallery-mode #files-list .file-thumb{display:grid!important;width:100%!important;height:auto!important;aspect-ratio:1.42/1!important;min-height:70px!important;border:0!important;border-radius:0!important;background:#06152b!important;overflow:hidden!important}
 #folder-page.gallery-mode #files-list .file-thumb img,#folder-page.gallery-mode #files-list .file-thumb video{width:100%!important;height:100%!important;object-fit:cover!important}
