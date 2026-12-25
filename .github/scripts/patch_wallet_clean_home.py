@@ -69,6 +69,7 @@ css += """
 /* Add-first Home and consistent full-screen folder workspaces. */
 #home-page { pointer-events:none !important; }
 #home-page > * { pointer-events:auto !important; }
+#home-page > .home-clean-stage { pointer-events:none !important; }
 
 .home-clean-stage {
   position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
