@@ -70,6 +70,12 @@ new="catch(e){walletActionNotice('Move to Trash failed: '+(e.message||'Unknown e
 if old not in s: raise SystemExit('Preview trash error anchor missing')
 s=s.replace(old,new,1)
 
+# Preview download errors must use the in-app notice, not a browser alert.
+old="catch(e){alert('Download failed: '+(e.message||'Unknown error'))}"
+new="catch(e){walletActionNotice('Download failed: '+(e.message||'Unknown error'),true)}"
+if old not in s: raise SystemExit('Preview download error anchor missing')
+s=s.replace(old,new,1)
+
 # Report flow: app-owned text dialog, then inline success/error notice.
 old="async function reportFile(path,category){const reason=prompt('Briefly tell us why this file should be reviewed:');if(!reason)return;const {error}=await client.from('wallet_reports').insert({reporter_id:currentUser.id,object_path:path,category,reason:reason.slice(0,500)});alert(error?error.message:'Report submitted for administrator review.')}"
 new="async function reportFile(path,category){const reason=await walletActionDialog({title:'Report this file',message:'Briefly explain why this file should be reviewed.',placeholder:'Reason for report (up to 500 characters)',confirmLabel:'Submit report',requireText:true});if(!reason)return;try{const {error}=await client.from('wallet_reports').insert({reporter_id:currentUser.id,object_path:path,category,reason:reason.slice(0,500)});if(error)throw error;walletActionNotice('Report submitted for administrator review.')}catch(e){walletActionNotice('Report failed: '+(e.message||'Unknown error'),true)}}"
