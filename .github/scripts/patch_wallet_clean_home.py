@@ -48,6 +48,13 @@ insert = anchor + """
 // Home add-first launcher: keep folder navigation available without cramped cards.
 (function(){
  const sheet=$('home-folder-sheet'),fab=$('home-add-fab');
+ // Lift global Home controls above the WebView page layers so no transparent
+ // viewport wrapper can steal taps; hide the Home FAB on every other page.
+ if(fab)document.body.appendChild(fab);
+ if(sheet)document.body.appendChild(sheet);
+ const syncFab=()=>fab?.classList.toggle('hidden',!$('home-page')||$('home-page').classList.contains('hidden'));
+ if($('wallet-view'))new MutationObserver(syncFab).observe($('wallet-view'),{subtree:true,attributes:true,attributeFilter:['class']});
+ syncFab();
  const close=()=>sheet?.classList.add('hidden');
  fab?.addEventListener('click',()=>sheet?.classList.remove('hidden'));
  $('home-sheet-close')?.addEventListener('click',close);
