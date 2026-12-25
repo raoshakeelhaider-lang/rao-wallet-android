@@ -204,7 +204,7 @@ try:
         page.wait_for_selector(".wallet-action-dialog[role='dialog']", timeout=3000)
         page.locator(".wallet-action-dialog textarea").fill("QA regression report")
         page.locator(".wallet-action-dialog button.primary-btn").click()
-        page.wait_for_function("window.__MOCK.DB.wallet_reports.length === arguments[0]", arg=before_reports + 1, timeout=3000)
+        page.wait_for_function("count => window.__MOCK.DB.wallet_reports.length === count", arg=before_reports + 1, timeout=3000)
         after_reports = page.evaluate("window.__MOCK.DB.wallet_reports.length")
         check("Preview Report action records a report", after_reports == before_reports + 1, f"{before_reports}->{after_reports}")
 
