@@ -20,7 +20,7 @@ function walletActionNotice(message,isError=false){
  clearTimeout(node._walletNoticeTimer);node._walletNoticeTimer=setTimeout(()=>node.classList.remove('visible'),5000);
 }
 """
-    s=s[:pos]+notice+'\\n'+s[pos:]
+    s=s[:pos]+notice+'\n'+s[pos:]
 
 # Reusable in-app dialog: no browser prompt/confirm/alert for preview actions.
 if 'function walletActionDialog(' not in s:
