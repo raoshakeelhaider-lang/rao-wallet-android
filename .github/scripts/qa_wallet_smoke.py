@@ -189,6 +189,9 @@ try:
         check("Android picker preserves URI access and multi-file selections", "FLAG_GRANT_READ_URI_PERMISSION" in native and "clipData" in native and "distinct().toTypedArray()" in native)
         check("Android download bridge saves media through DownloadManager", "fun downloadFile" in native and "DownloadManager.Request" in native and "MimeTypeMap" in native and "Environment.DIRECTORY_PICTURES" in native)
         app_source = (root / "app.js").read_text(encoding="utf-8")
+        check("Admin deletion uses the deployed secure wallet-admin-users Edge Function", "wallet-admin-users" in app_source and "action:'delete_user'" in app_source)
+        check("Self deletion requires Gmail OTP and calls the protected delete Edge Function", "wallet-delete-account" in app_source and 'id="delete-account-confirm"' in (root / "index.html").read_text(encoding="utf-8"))
+        check("Complete export includes profile, activity, four file folders and Recycle Bin", all(x in app_source for x in ["account/profile.json","account/activity.json","trash/photos","trash/videos","trash/documents","trash/audio","storage/Recycle Bin/"]))
         css_source = (root / "style.css").read_text(encoding="utf-8")
         check("Mobile bottom navigation has delegated tap handling", "walletBottomNav?.addEventListener('click'" in app_source and "event.stopImmediatePropagation()" in app_source)
         check("Mobile layout reserves the bottom navigation area and removes fixed gallery height", "calc(76px + env(safe-area-inset-bottom))" in css_source and "#folder-page.gallery-mode" in css_source and "height: auto !important" in css_source)
@@ -205,6 +208,19 @@ try:
         check("Home does not replace folders with an empty add-only screen", page.locator("#home-page .home-clean-stage").count()==0 and page.locator("#home-add-fab").count()==0)
         home_geometry=page.locator("#home-page").evaluate("(e)=>({h:e.clientHeight,scroll:e.scrollHeight,overflow:getComputedStyle(e).overflowY,grid:e.querySelector('.folder-grid').getBoundingClientRect().height})")
         check("Home is fixed to one screen without vertical scrolling",home_geometry["overflow"]=="hidden" and home_geometry["scroll"]<=home_geometry["h"]+2 and home_geometry["grid"]>0,home_geometry)
+
+        # Full account export: profile, contacts, activity, files and Recycle Bin.
+        page.click('#bottom-nav [data-page="settings"]')
+        page.locator('.settings-category',has_text='Account, Activity & Backup').click()
+        page.locator('#wallet-backup-btn').scroll_into_view_if_needed()
+        page.evaluate("window.WalletNative={saveBlob:(data,name,mime)=>{window.__NATIVE_BLOB={data,name,mime};return true}}")
+        page.locator('#wallet-backup-btn').click()
+        page.wait_for_function("!!window.__NATIVE_BLOB && !!window.__ZIP_FILES",timeout=5000)
+        zip_names=page.evaluate("window.__ZIP_FILES")
+        required_zip=['account/profile.json','account/contacts.json','account/activity.json','storage/Photos/A-photo-1.png','storage/Recycle Bin/Photos/A-old.png','backup-manifest.json','README.txt']
+        check("Download all my data builds a ZIP with profile, contacts, activity, files and Recycle Bin",all(any(name in item for item in zip_names) for name in required_zip),zip_names)
+        check("Complete ZIP is saved through Android native bridge",page.evaluate("window.__NATIVE_BLOB?.name==='rao-personal-wallet-complete-data.zip' && window.__NATIVE_BLOB?.mime==='application/zip'"))
+        page.click('#bottom-nav [data-page="home"]')
 
         # Gallery, preview, Download, Report, Move to Trash.
         open_folder(page, "photos")
@@ -396,6 +412,9 @@ try:
             check("Admin account Download invokes Android DownloadManager", bool(admin_page.evaluate("window.__NATIVE_DOWNLOAD")))
         else:
             check("Admin account Download invokes Android DownloadManager", False, "No signed file download button was rendered")
+        admin_page.locator('#admin-account-content button',has_text='Delete user account').click()
+        admin_page.wait_for_function("!window.__MOCK.users.some(u=>u.id==='00000000-0000-4000-8000-000000000002')",timeout=3000)
+        check("Admin Delete Account removes only the selected non-admin account",not admin_page.evaluate("window.__MOCK.users.some(u=>u.id==='00000000-0000-4000-8000-000000000002')"))
         admin_page.evaluate("downloadBlob(new Blob(['wallet-export-test'],{type:'text/csv'}),'wallet-test.csv')")
         admin_page.wait_for_function("!!window.__NATIVE_BLOB", timeout=3000)
         check("Generated CSV/ZIP downloads use the Android MediaStore bridge", admin_page.evaluate("window.__NATIVE_BLOB?.name==='wallet-test.csv' && window.__NATIVE_BLOB?.mime==='text/csv'"))
