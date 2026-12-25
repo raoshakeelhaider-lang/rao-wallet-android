@@ -18,9 +18,9 @@ new = """<section class="home-clean-stage" aria-label="Private wallet">
   <h2>Your private space is ready</h2>
   <p>Add photos, videos, documents, audio or contacts securely to your wallet.</p>
   <span class="home-private-note">✦  YOUR FILES · YOUR CONTROL</span>
-  <button id="home-add-fab" class="home-add-fab" type="button" aria-label="Choose what to add">＋</button>
   <small class="home-add-hint">TAP + TO ADD OR OPEN A FOLDER</small>
 </section>
+<button id="home-add-fab" class="home-add-fab" type="button" aria-label="Choose what to add">＋</button>
 <div id="home-folder-sheet" class="home-folder-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="home-folder-sheet-title">
   <button class="home-sheet-scrim" type="button" aria-label="Close folder chooser"></button>
   <div class="home-sheet-panel">
@@ -83,7 +83,7 @@ css += """
 .home-art-folder { display:grid; place-items:center; width:112px; height:90px; border:2px solid var(--gold); border-radius:20px; color:var(--gold); font-size:46px; background:linear-gradient(145deg,#164b8b,#071a3a 70%); box-shadow:0 12px 36px #0008,0 0 24px #d9ad4f35; transform:rotate(-5deg); }
 .home-art-file { position:absolute; display:grid; place-items:center; width:48px; height:48px; border:1px solid #8eb8ff; border-radius:12px; color:#fff; background:linear-gradient(145deg,#247bd6,#0b2e68); box-shadow:0 8px 18px #0007; font-size:24px; }
 .home-art-file-one { top:0; left:70px; }.home-art-file-two { left:0; top:78px; transform:rotate(-12deg); }.home-art-file-three { right:0; top:78px; transform:rotate(10deg); }
-.home-add-fab { position:absolute; bottom:25px; left:50%; transform:translateX(-50%); z-index:4; width:76px; height:76px; border:2px solid #ffe39a; border-radius:50%; color:#102344; background:linear-gradient(145deg,#fff0a9,#e6b93f); font-size:52px; line-height:1; box-shadow:0 0 0 7px #e6b93f18,0 10px 32px #0008,0 0 34px #e6b93f55; }
+.home-add-fab { position:fixed; bottom:calc(96px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); z-index:2500; width:76px; height:76px; border:2px solid #ffe39a; border-radius:50%; color:#102344; background:linear-gradient(145deg,#fff0a9,#e6b93f); font-size:52px; line-height:1; box-shadow:0 0 0 7px #e6b93f18,0 10px 32px #0008,0 0 34px #e6b93f55; }
 .home-add-fab:active,.folder-add-fab:active { transform:scale(.96); }
 .home-add-hint { position:absolute; bottom:3px; color:var(--muted); font-size:9px; letter-spacing:1.5px; }
 .home-storage-strip { margin-top:4px; }
