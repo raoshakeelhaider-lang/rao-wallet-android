@@ -13,9 +13,19 @@ harness_text = harness_path.read_text(encoding="utf-8")
 old_route = "ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('http://127.0.0.1') else route.abort())"
 new_route = "ctx.route('**/*', lambda route: route.abort() if route.request.url.endswith('/vendor/supabase.min.js') else (route.continue_() if route.request.url.startswith('http://127.0.0.1') else route.abort()))"
 if old_route in harness_text:
-    harness_path.write_text(harness_text.replace(old_route, new_route, 1), encoding="utf-8")
+    harness_text = harness_text.replace(old_route, new_route, 1)
 elif new_route not in harness_text:
     raise SystemExit("Could not isolate the Supabase browser mock from the bundled runtime library")
+old_wait = "page.wait_for_selector('#wallet-view:not(.hidden)', timeout=8000)"
+new_wait = """try:
+        page.wait_for_selector('#wallet-view:not(.hidden)', timeout=8000)
+    except Exception as exc:
+        state = page.evaluate("({supabase:!!window.supabase,zip:!!window.JSZip,auth:document.getElementById('auth-view')?.className,message:document.getElementById('auth-message')?.textContent})")
+        raise RuntimeError("Wallet boot failed: " + str(exc) + "; browser state=" + repr(state) + "; JS errors=" + repr(errors))
+"""
+if old_wait in harness_text:
+    harness_text = harness_text.replace(old_wait, new_wait, 1)
+harness_path.write_text(harness_text, encoding="utf-8")
 mock = mock_path.read_text(encoding="utf-8")
 old_zip = "window.JSZip=function(){return{file(){},generateAsync:async()=>new Blob(['zip'])}};"
 new_zip = "window.JSZip=function(){const files=[];return{file(name){files.push(name);return this},generateAsync:async()=>{window.__ZIP_FILES=files;return new Blob(['wallet-export'],{type:'application/zip'})}}};"
