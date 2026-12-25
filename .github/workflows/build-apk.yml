@@ -37,6 +37,7 @@ jobs:
           python3 .github/scripts/patch_wallet_clean_home.py wallet_src
           python3 .github/scripts/patch_wallet_user_report.py wallet_src
           python3 .github/scripts/patch_requested_wallet_fixes.py wallet_src
+          python3 .github/scripts/patch_wallet_navigation.py wallet_src
           mkdir -p wallet_src/vendor wallet_src/android-native/app/src/main/assets/www/vendor
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2' -o wallet_src/vendor/supabase.min.js
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' -o wallet_src/vendor/jszip.min.js
