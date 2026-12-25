@@ -364,4 +364,6 @@ styles += """
 }
 """
 
+css.write_text(styles, encoding="utf-8")
+
 print("Applied mobile page scrolling, settings reachability and admin dashboard visibility.")
