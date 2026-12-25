@@ -220,10 +220,15 @@ jobs:
             -Pandroid.injected.signing.store.file="$RUNNER_TEMP/rao-wallet-release.jks" \
             -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+            -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD" \\
+            -Pandroid.injected.signing.v1-enabled=true \\
+            -Pandroid.injected.signing.v2-enabled=true
           APK="wallet_src/android-native/app/build/outputs/apk/release/app-release.apk"
           test -s "$APK" || { echo "Release APK was not produced"; exit 1; }
+          echo "=== APK PACKAGE / SDK COMPATIBILITY ==="
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)"
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -v -c 4 "$APK"
+          echo "=== APK SIGNATURE VERIFICATION ==="
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
 
       - name: Upload signed Release APK
