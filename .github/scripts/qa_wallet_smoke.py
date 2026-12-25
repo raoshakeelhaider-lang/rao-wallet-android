@@ -150,6 +150,8 @@ if home_start >= 0 and home_end > home_start:
             keys=set(cards.evaluate_all("(els)=>els.map(e=>e.dataset.folder)"))
             rec(vpn,'home: six folder cards are present',cards.count()==6 and keys=={'photos','videos','documents','audio','contacts','recycle'},keys)
             rec(vpn,'home: no empty add-only replacement',pg.locator('#home-page .home-clean-stage').count()==0)
+            home_box=pg.locator('#home-page').evaluate("(e)=>({h:e.clientHeight,scroll:e.scrollHeight,overflow:getComputedStyle(e).overflowY})")
+            rec(vpn,'home: one screen without page scrolling',home_box['overflow']=='hidden' and home_box['scroll']<=home_box['h']+2,home_box)
             pg.screenshot(path=os.path.join(HERE,f'home_{vpn}.png')) if os.environ.get('SHOTS') else None
 """
     suite3 = suite3[:home_start] + home_checks + suite3[home_end:]
@@ -231,6 +233,14 @@ try:
         check("Download all my data builds a ZIP with profile, contacts, activity, files and Recycle Bin",all(any(name in item for item in zip_names) for name in required_zip),zip_names)
         check("Complete ZIP is saved through Android native bridge",page.evaluate("window.__NATIVE_BLOB?.name==='rao-personal-wallet-complete-data.zip' && window.__NATIVE_BLOB?.mime==='application/zip'"))
         page.evaluate("window.WalletNative=undefined")
+        page.click('#bottom-nav [data-page="home"]')
+        page.click('#bottom-nav [data-page="settings"]')
+        settings_cards=page.locator('#settings-page .settings-category')
+        settings_overlap=settings_cards.evaluate("""els=>{const r=[...els].map(e=>e.getBoundingClientRect());for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++)if(r[i].left<r[j].right-1&&r[i].right>r[j].left+1&&r[i].top<r[j].bottom-1&&r[i].bottom>r[j].top+1)return true;return false}""")
+        check("Settings category cards have clear separation without overlap",not settings_overlap)
+        page.locator('.settings-category',has_text='Account, Activity & Backup').click()
+        settings_panel_geometry=page.locator('#settings-page .settings-category-panel:not(.hidden)').evaluate("""e=>{const a=[...e.children].filter(x=>getComputedStyle(x).display!=='none'&&!x.classList.contains('hidden')).map(x=>x.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(a[i].left<a[j].right-1&&a[i].right>a[j].left+1&&a[i].top<a[j].bottom-1&&a[i].bottom>a[j].top+1)return {overlap:true,count:a.length};return {overlap:false,count:a.length}}""")
+        check("Settings content rows are visually separated",not settings_panel_geometry["overlap"],settings_panel_geometry)
         page.click('#bottom-nav [data-page="home"]')
 
         # Gallery, preview, Download, Report, Move to Trash.
@@ -412,7 +422,11 @@ try:
         admin_page.evaluate("window.WalletNative={downloadFile:(url,name,mime)=>{window.__NATIVE_DOWNLOAD={url,name,mime};return true},saveBlob:(data,name,mime)=>{window.__NATIVE_BLOB={data,name,mime};return true}}")
         admin_page.click('#bottom-nav [data-page="admin"]')
         admin_page.wait_for_selector('#admin-page:not(.hidden)', timeout=4000)
+        stats_overlap=admin_page.locator('#admin-page .admin-stats article').evaluate("""els=>{const r=[...els].map(e=>e.getBoundingClientRect());for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++)if(r[i].left<r[j].right-1&&r[i].right>r[j].left+1&&r[i].top<r[j].bottom-1&&r[i].bottom>r[j].top+1)return true;return false}""")
+        check("Admin dashboard statistic cards do not overlap",not stats_overlap)
         admin_page.locator('#admin-category-list .admin-category', has_text='Account Management').click(timeout=5000)
+        admin_rows_overlap=admin_page.locator('#admin-users .admin-user-row').evaluate("""els=>{const r=[...els].map(e=>e.getBoundingClientRect());for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++)if(r[i].left<r[j].right-1&&r[i].right>r[j].left+1&&r[i].top<r[j].bottom-1&&r[i].bottom>r[j].top+1)return true;return false}""")
+        check("Admin user records are separate rows without overlap",not admin_rows_overlap)
         admin_page.wait_for_function("document.querySelectorAll('#admin-users .view-account-btn').length>=2", timeout=5000)
         admin_page.locator('#admin-users .view-account-btn').nth(1).click(force=True)
         admin_page.wait_for_function("document.querySelectorAll('#admin-account-content button').length>0", timeout=5000)
