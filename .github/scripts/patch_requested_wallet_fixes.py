@@ -20,7 +20,7 @@ css = css_path.read_text(encoding="utf-8")
 # A folder page must occupy the whole wallet viewport. Keep its own list as the
 # scroll container; the home page itself remains a fixed, non-scrolling screen.
 old_search = "if($('file-search'))$('file-search').classList.toggle('hidden',galleryMode);"
-new_search = "if($('file-search'))$('file-search').classList.toggle('hidden',!galleryMode);"
+new_search = "if($('file-search'))$('file-search').classList.toggle('hidden',galleryMode);"
 if old_search in app:
     app = app.replace(old_search, new_search, 1)
 elif new_search not in app:
@@ -280,6 +280,152 @@ css += r"""
  #home-page .folder-icon {width:28px!important;height:28px!important;flex-basis:28px!important}
  #home-page .folder-title {font-size:12px!important}
  #home-page .folder-card small {font-size:8px!important}
+}
+"""
+
+# The previous overrides accidentally re-enabled gallery headings/search/pagination and
+# forced every Admin/Settings panel open. Respect the existing .hidden state and use
+# the gallery's already-implemented infinite-scroll loader instead of page controls.
+css += r"""
+
+/* FINAL REQUESTED UI BEHAVIOUR */
+@media (max-width:760px) {
+  /* Non-Contacts folders: files only, with full-height scrolling gallery. */
+  #folder-page.gallery-mode > .back-link,
+  #folder-page.gallery-mode > .page-heading,
+  #folder-page.gallery-mode #files-area .file-tools,
+  #folder-page.gallery-mode #files-area #file-search,
+  #folder-page.gallery-mode #files-area #files-pagination {
+    display:none!important;
+    visibility:hidden!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:0!important;
+    margin:0!important;
+    padding:0!important;
+    border:0!important;
+  }
+  #folder-page.gallery-mode > #files-area {
+    display:flex!important;
+    flex:1 1 0%!important;
+    width:100%!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    padding:0 0 60px!important;
+    margin:0!important;
+    overflow:hidden!important;
+  }
+  #folder-page.gallery-mode #files-list.gallery-items {
+    display:grid!important;
+    flex:1 1 0%!important;
+    width:100%!important;
+    height:0!important;
+    min-height:0!important;
+    max-height:none!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    padding:4px 2px 12px!important;
+    margin:0!important;
+  }
+
+  /* Show the Admin dashboard figures and category buttons, not every panel. */
+  #admin-page .admin-category-panel.hidden,
+  #admin-page .admin-category-panels .admin-category-panel.hidden,
+  #settings-page .settings-category-panel.hidden,
+  #settings-page .settings-category-panels .settings-category-panel.hidden {
+    display:none!important;
+    visibility:hidden!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden),
+  #settings-page .settings-category-panel:not(.hidden) {
+    display:block!important;
+    visibility:visible!important;
+  }
+  #admin-page .admin-category-panels,
+  #settings-page .settings-category-panels {
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+  }
+  #admin-page .admin-category-list,
+  #settings-page .settings-category-list {
+    display:grid!important;
+    width:100%!important;
+    min-width:0!important;
+    gap:10px!important;
+    margin:14px 0!important;
+  }
+  #admin-page .admin-category-list {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #settings-page .settings-category-list {grid-template-columns:minmax(0,1fr)!important}
+  #admin-page .admin-category,
+  #settings-page .settings-category {
+    display:flex!important;
+    position:relative!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:10px!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:58px!important;
+    margin:0!important;
+    padding:12px!important;
+    border:1px solid var(--line)!important;
+    border-radius:13px!important;
+    overflow-wrap:anywhere!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden),
+  #settings-page .settings-category-panel:not(.hidden) {
+    position:relative!important;
+    clear:both!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    max-height:none!important;
+    margin:12px 0 18px!important;
+    padding:14px!important;
+    border:1px solid var(--line)!important;
+    border-radius:16px!important;
+    overflow:visible!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) > .content-card,
+  #settings-page .settings-category-panel:not(.hidden) > .content-card {
+    display:block!important;
+    position:relative!important;
+    width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    overflow:visible!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) .item-list,
+  #settings-page .settings-category-panel:not(.hidden) .item-list {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:10px!important;
+    width:100%!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) .item-row,
+  #settings-page .settings-category-panel:not(.hidden) .item-row {
+    position:relative!important;
+    display:flex!important;
+    flex-wrap:wrap!important;
+    align-items:flex-start!important;
+    gap:10px!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:12px!important;
+    border:1px solid var(--line)!important;
+    border-radius:12px!important;
+    overflow-wrap:anywhere!important;
+  }
 }
 """
 
