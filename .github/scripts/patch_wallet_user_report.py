@@ -70,7 +70,11 @@ new="catch(e){walletActionNotice('Move to Trash failed: '+(e.message||'Unknown e
 if old not in s: raise SystemExit('Preview trash error anchor missing')
 s=s.replace(old,new,1)
 
-# Preview download errors must use the in-app notice, not a browser alert.
+# Preview download success and errors must use in-app notices, not browser alerts.
+old="alert('Download started. Check your Gallery or Downloads.')"
+new="walletActionNotice('Download started. Check your Gallery or Downloads.')"
+if old not in s: raise SystemExit('Preview download success alert anchor missing')
+s=s.replace(old,new,1)
 old="catch(e){alert('Download failed: '+(e.message||'Unknown error'))}"
 new="catch(e){walletActionNotice('Download failed: '+(e.message||'Unknown error'),true)}"
 if old not in s: raise SystemExit('Preview download error anchor missing')
