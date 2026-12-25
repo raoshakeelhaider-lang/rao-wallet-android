@@ -90,7 +90,10 @@ css += """
 .home-art-folder { display:grid; place-items:center; width:112px; height:90px; border:2px solid var(--gold); border-radius:20px; color:var(--gold); font-size:46px; background:linear-gradient(145deg,#164b8b,#071a3a 70%); box-shadow:0 12px 36px #0008,0 0 24px #d9ad4f35; transform:rotate(-5deg); }
 .home-art-file { position:absolute; display:grid; place-items:center; width:48px; height:48px; border:1px solid #8eb8ff; border-radius:12px; color:#fff; background:linear-gradient(145deg,#247bd6,#0b2e68); box-shadow:0 8px 18px #0007; font-size:24px; }
 .home-art-file-one { top:0; left:70px; }.home-art-file-two { left:0; top:78px; transform:rotate(-12deg); }.home-art-file-three { right:0; top:78px; transform:rotate(10deg); }
-.bottom-nav { isolation:isolate; }
+.bottom-nav { isolation:isolate; z-index:5000 !important; }
+.pin-overlay { z-index:6000 !important; }
+.sheet { z-index:7000 !important; }
+.home-folder-sheet { z-index:8000 !important; }
 .home-add-fab { position:absolute; top:-84px; bottom:auto; left:50%; transform:translateX(-50%); z-index:1100; width:76px; height:76px; border:2px solid #ffe39a; border-radius:50%; color:#102344; background:linear-gradient(145deg,#fff0a9,#e6b93f); font-size:52px; line-height:1; box-shadow:0 0 0 7px #e6b93f18,0 10px 32px #0008,0 0 34px #e6b93f55; }
 .home-add-fab:active,.folder-add-fab:active { transform:scale(.96); }
 .home-add-hint { position:absolute; bottom:3px; color:var(--muted); font-size:9px; letter-spacing:1.5px; }
