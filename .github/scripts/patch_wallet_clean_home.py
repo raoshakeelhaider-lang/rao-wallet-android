@@ -89,6 +89,8 @@ main { pointer-events:none !important; }
 #home-page { pointer-events:none !important; }
 #home-page > * { pointer-events:auto !important; }
 #home-page > .home-clean-stage { pointer-events:none !important; }
+#home-page, #home-page * { pointer-events:none !important; }
+#home-page #profile-open, #home-page .avatar-edit, #home-page .upgrade-link { pointer-events:auto !important; }
 
 .home-clean-stage {
   position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
