@@ -70,7 +70,7 @@ css += """
 .home-clean-stage {
   position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
   width:100%; min-height:clamp(390px, calc(100dvh - 300px), 650px);
-  padding:24px 18px 112px; text-align:center; overflow:hidden; isolation:isolate;
+  padding:24px 18px 112px; text-align:center; overflow:hidden; isolation:isolate; pointer-events:none;
 }
 .home-clean-stage h2 { margin:18px 0 8px; font-size:clamp(21px,5vw,27px); color:var(--text); }
 .home-clean-stage > p { max-width:310px; margin:0 auto; color:var(--muted); line-height:1.65; }
