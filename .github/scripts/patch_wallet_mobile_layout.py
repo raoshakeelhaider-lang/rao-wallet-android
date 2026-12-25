@@ -364,6 +364,71 @@ styles += """
 }
 """
 
+
+styles += """
+
+/* Correct DOM hierarchy: wallet pages are children of #wallet-view, which is
+   itself inside main. Earlier direct-main selectors matched no page elements.
+   Bound the wallet viewport and give every long page its own real scrollport. */
+@media (max-width: 760px) {
+  .app-shell > main {
+    display: flex !important; flex: 1 1 0% !important; flex-direction: column !important;
+    width: 100% !important; height: 0 !important; min-height: 0 !important;
+    max-height: none !important; overflow: hidden !important;
+    box-sizing: border-box !important;
+    padding: 4px 0 calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .app-shell > main > #wallet-view:not(.hidden) {
+    display: block !important; position: relative !important; flex: 1 1 0% !important;
+    width: 100% !important; height: 0 !important; min-height: 0 !important;
+    max-height: none !important; overflow: hidden !important; box-sizing: border-box !important;
+  }
+  #wallet-view > #storage-page:not(.hidden),
+  #wallet-view > #security-page:not(.hidden),
+  #wallet-view > #settings-page:not(.hidden),
+  #wallet-view > #about-page:not(.hidden),
+  #wallet-view > #admin-page:not(.hidden),
+  #wallet-view > #recycle-page:not(.hidden) {
+    display: block !important; position: absolute !important; inset: 0 !important;
+    width: 100% !important; height: 100% !important; min-width: 0 !important;
+    min-height: 0 !important; max-height: 100% !important;
+    overflow-x: hidden !important; overflow-y: auto !important;
+    overscroll-behavior-y: contain !important; -webkit-overflow-scrolling: touch !important;
+    padding: 0 0 24px !important; margin: 0 !important; box-sizing: border-box !important;
+  }
+  #wallet-view > #storage-page:not(.hidden) > .content-card,
+  #wallet-view > #security-page:not(.hidden) > .content-card,
+  #wallet-view > #settings-page:not(.hidden) > .content-card,
+  #wallet-view > #about-page:not(.hidden) > .content-card,
+  #wallet-view > #admin-page:not(.hidden) > .content-card,
+  #wallet-view > #recycle-page:not(.hidden) > .content-card {
+    display: block !important; position: relative !important; flex: none !important;
+    width: 100% !important; height: auto !important; min-height: 0 !important;
+    max-height: none !important; overflow: visible !important; box-sizing: border-box !important;
+  }
+  #wallet-view > #admin-page:not(.hidden) > .admin-banner,
+  #wallet-view > #admin-page:not(.hidden) > .admin-stats,
+  #wallet-view > #admin-page:not(.hidden) > #admin-stats-error,
+  #wallet-view > #admin-page:not(.hidden) > #admin-category-list {
+    display: block !important; position: relative !important; visibility: visible !important;
+    flex: none !important; height: auto !important; max-height: none !important; overflow: visible !important;
+  }
+  #wallet-view > #admin-page:not(.hidden) > .admin-stats {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    width: 100% !important; min-height: 0 !important;
+  }
+  #wallet-view > #admin-page:not(.hidden) .admin-stats article,
+  #wallet-view > #admin-page:not(.hidden) #admin-total-users {
+    display: block !important; visibility: visible !important; opacity: 1 !important;
+  }
+  #wallet-view > #settings-page:not(.hidden) .settings-category-panels,
+  #wallet-view > #settings-page:not(.hidden) .settings-category-panel,
+  #wallet-view > #settings-page:not(.hidden) .settings-category-list {
+    height: auto !important; min-height: 0 !important; max-height: none !important; overflow: visible !important;
+  }
+}
+"""
+
 css.write_text(styles, encoding="utf-8")
 
 print("Applied mobile page scrolling, settings reachability and admin dashboard visibility.")
