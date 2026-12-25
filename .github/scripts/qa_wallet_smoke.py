@@ -17,6 +17,12 @@ if old_route in harness_text:
 elif new_route not in harness_text:
     raise SystemExit("Could not isolate the Supabase browser mock from the bundled runtime library")
 mock = mock_path.read_text(encoding="utf-8")
+old_zip = "window.JSZip=function(){return{file(){},generateAsync:async()=>new Blob(['zip'])}};"
+new_zip = "window.JSZip=function(){const files=[];return{file(name){files.push(name);return this},generateAsync:async()=>{window.__ZIP_FILES=files;return new Blob(['wallet-export'],{type:'application/zip'})}}};"
+if old_zip in mock:
+    mock = mock.replace(old_zip, new_zip, 1)
+elif new_zip not in mock:
+    raise SystemExit("Could not instrument ZIP mock")
 
 mock_actions = r"""
   for(let i=10;i<=70;i++){
@@ -56,6 +62,21 @@ mock_actions = r"""
       return {success:true,deleted:true};
     }
     throw new Error('Unsupported test action');
+  };
+  const originalAdminUsers=fnImpl['wallet-admin-users'];
+  fnImpl['wallet-admin-users']=async b=>{
+    if(b.action==='delete_user'){
+      needAdmin();const target=users.find(u=>u.id===b.user_id);
+      if(!target||target.app_metadata.role==='admin')throw new Error('Account cannot be deleted');
+      const prefix=target.id+'/';let removed=0;
+      Object.keys(STORE).forEach(k=>{if(k.startsWith(prefix)){removed+=(STORE[k]||[]).length;delete STORE[k]}});
+      DB.contacts=DB.contacts.filter(x=>x.user_id!==target.id);
+      DB.wallet_activity_log=DB.wallet_activity_log.filter(x=>x.user_id!==target.id);
+      DB.wallet_user_quotas=DB.wallet_user_quotas.filter(x=>x.user_id!==target.id);
+      users.splice(users.indexOf(target),1);recompute();
+      return {deleted:true,storage_cleanup_complete:true,files_removed:removed};
+    }
+    return originalAdminUsers(b);
   };
 """
 if "fnImpl['wallet-file-actions']" not in mock:
