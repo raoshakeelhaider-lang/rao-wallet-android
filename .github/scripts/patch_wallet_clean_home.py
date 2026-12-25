@@ -51,7 +51,17 @@ insert = anchor + """
  // Lift global Home controls above the WebView page layers so no transparent
  // viewport wrapper can steal taps; hide the Home FAB on every other page.
  const nav=$('bottom-nav');
- if(fab&&nav)nav.appendChild(fab);
+ if(nav){
+   nav.style.setProperty('position','fixed','important');
+   nav.style.setProperty('z-index','2147483647','important');
+   nav.style.setProperty('isolation','isolate','important');
+ }
+ if(fab&&nav){
+   nav.appendChild(fab);
+   fab.style.setProperty('position','absolute','important');
+   fab.style.setProperty('top','-84px','important');
+   fab.style.setProperty('z-index','2147483647','important');
+ }
  if(sheet)document.body.appendChild(sheet);
  const syncFab=()=>fab?.classList.toggle('hidden',!$('home-page')||$('home-page').classList.contains('hidden'));
  if($('wallet-view'))new MutationObserver(syncFab).observe($('wallet-view'),{subtree:true,attributes:true,attributeFilter:['class']});
