@@ -245,6 +245,12 @@ try:
         page.locator('.settings-category',has_text='Account, Activity & Backup').click()
         settings_panel_geometry=page.locator('#settings-page .settings-category-panel:not(.hidden)').evaluate("""e=>{const a=[...e.children].filter(x=>getComputedStyle(x).display!=='none'&&!x.classList.contains('hidden')).map(x=>x.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(a[i].left<a[j].right-1&&a[i].right>a[j].left+1&&a[i].top<a[j].bottom-1&&a[i].bottom>a[j].top+1)return {overlap:true,count:a.length};return {overlap:false,count:a.length}}""")
         check("Settings content rows are visually separated",not settings_panel_geometry["overlap"],settings_panel_geometry)
+        page.locator("#settings-page .settings-back").click()
+        check("Settings Back returns to the category list",page.locator("#settings-page .settings-category-list").is_visible() and page.locator("#settings-page .settings-category-panel:not(.hidden)").count()==0)
+        page.locator('.settings-category',has_text='Appearance').click()
+        appearance_open=page.locator("#settings-page .settings-category-panel:not(.hidden)").count()
+        check("A different Settings category opens its own separate page",appearance_open==1 and page.locator("#settings-page .settings-category-panel:not(.hidden) .theme-choice").count()==3,appearance_open)
+        page.locator("#settings-page .settings-back").click()
         page.click('#bottom-nav [data-page="home"]')
 
         # Gallery, preview, Download, Report, Move to Trash.
@@ -433,11 +439,16 @@ try:
         admin_page.locator('#admin-category-list .admin-category', has_text='Account Management').click(timeout=5000)
         admin_open=admin_page.locator("#admin-page .admin-category-panel:not(.hidden)").count()
         check("Tapping an Admin category opens only its selected panel",admin_open==1,admin_open)
+        admin_cards=admin_page.locator("#admin-category-list .admin-category").evaluate_all("""els=>{const r=els.map(e=>e.getBoundingClientRect()),gap=parseFloat(getComputedStyle(els[0].parentElement).rowGap)||0;let overlap=false;for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++)if(r[i].left<r[j].right-1&&r[i].right>r[j].left+1&&r[i].top<r[j].bottom-1&&r[i].bottom>r[j].top+1)overlap=true;return {overlap,gap,count:r.length}}""")
+        check("Admin category buttons have visible spacing and no overlap",not admin_cards["overlap"] and admin_cards["gap"]>=8 and admin_cards["count"]>=4,admin_cards)
         admin_rows_overlap=admin_page.locator('#admin-users .admin-user-row').evaluate_all("""els=>{const r=[...els].map(e=>e.getBoundingClientRect());for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++)if(r[i].left<r[j].right-1&&r[i].right>r[j].left+1&&r[i].top<r[j].bottom-1&&r[i].bottom>r[j].top+1)return true;return false}""")
-        check("Admin user records are separate rows without overlap",not admin_rows_overlap)
+        admin_rows_layout=admin_page.locator("#admin-users").evaluate("""e=>({gap:parseFloat(getComputedStyle(e).rowGap)||0,rows:[...e.children].filter(x=>x.classList.contains('admin-user-row')).map(x=>({h:x.getBoundingClientRect().height,display:getComputedStyle(x).display,actions:x.querySelector('.admin-user-actions')?.getBoundingClientRect().height||0}))})""")
+        check("Account Management records and action buttons have separate readable rows",not admin_rows_overlap and admin_rows_layout["gap"]>=8 and all(x["h"]>90 and x["actions"]>=35 for x in admin_rows_layout["rows"]),admin_rows_layout)
         admin_page.wait_for_function("document.querySelectorAll('#admin-users .view-account-btn').length>=2", timeout=5000)
         admin_page.locator('#admin-users .view-account-btn').nth(1).click(force=True)
         admin_page.wait_for_function("document.querySelectorAll('#admin-account-content button').length>0", timeout=5000)
+        account_sheet_layout=admin_page.locator("#admin-account-content").evaluate("""e=>{const sections=[...e.querySelectorAll('.admin-folder-section')],r=sections.map(x=>x.getBoundingClientRect());let overlap=false;for(let i=0;i<r.length;i++)for(let j=i+1;j<r.length;j++)if(r[i].left<r[j].right-1&&r[i].right>r[j].left+1&&r[i].top<r[j].bottom-1&&r[i].bottom>r[j].top+1)overlap=true;return {sections:sections.length,overlap,gap:parseFloat(getComputedStyle(e).rowGap)||0,summary:e.querySelector('.account-summary')?.getBoundingClientRect().height||0}}""")
+        check("Account Management View Account opens a readable separated detail page",account_sheet_layout["sections"]>=4 and not account_sheet_layout["overlap"] and account_sheet_layout["gap"]>=8 and account_sheet_layout["summary"]>80,account_sheet_layout)
         download_button = admin_page.locator('#admin-account-content button', has_text='Download').first
         if download_button.count():
             download_button.click()
