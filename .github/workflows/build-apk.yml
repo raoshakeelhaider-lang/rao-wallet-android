@@ -69,6 +69,22 @@ jobs:
           grep -F "Page " wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "No file was returned by Android" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "walletActionNotice('Download started. Check Gallery or Downloads.')" wallet_src/android-native/app/src/main/assets/www/app.js
+          python3 - <<'PY'
+          from pathlib import Path
+          app = Path("wallet_src/android-native/app/src/main/assets/www/app.js").read_text(encoding="utf-8")
+          preview = app[app.index("function openPreview("):app.index("function closePreview(")]
+          report = app[app.index("async function reportFile("):app.index("function formatBytes(")]
+          for label, source in [("preview actions", preview), ("report action", report)]:
+              for forbidden in ("alert(", "confirm(", "prompt(", "window.open("):
+                  if forbidden in source:
+                      raise SystemExit(f"Browser popup API {forbidden} remains in {label}")
+          for required in ("walletActionDialog(", "walletActionNotice("):
+              if required not in preview or required not in app:
+                  raise SystemExit(f"Missing in-app interaction helper: {required}")
+          if "wallet-action-dialog-backdrop" not in Path("wallet_src/android-native/app/src/main/assets/www/style.css").read_text(encoding="utf-8"):
+              raise SystemExit("In-app dialog styles are missing")
+          print("PREVIEW ACTION AUDIT: no browser popup APIs; in-app dialog and notices verified")
+          PY
           grep -F "#wallet-view>.page.hidden" wallet_src/android-native/app/src/main/assets/www/style.css
           grep -F "#contacts-area .section-title h2" wallet_src/android-native/app/src/main/assets/www/style.css
           grep -F "onStop()" wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
