@@ -151,12 +151,14 @@ css += r"""
 css += r"""
 /* Long category details scroll inside their own detail page, never on the landing list. */
 @media (max-width:760px) {
+  #settings-page.settings-detail-open .settings-category-panels:not(.hidden),
   #settings-page.settings-detail-open .settings-category-panel:not(.hidden) {
-    max-height:calc(100dvh - 158px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+    display:block!important;max-height:calc(100dvh - 158px)!important;overflow-x:hidden!important;overflow-y:auto!important;
     overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important
   }
+  #admin-page.admin-detail-open .admin-category-panels:not(.hidden),
   #admin-page.admin-detail-open .admin-category-panel:not(.hidden) {
-    max-height:calc(100dvh - 158px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+    display:block!important;max-height:calc(100dvh - 158px)!important;overflow-x:hidden!important;overflow-y:auto!important;
     overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important
   }
 }
