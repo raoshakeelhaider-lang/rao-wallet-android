@@ -230,6 +230,7 @@ try:
         required_zip=['account/profile.json','account/contacts.json','account/activity.json','storage/Photos/A-photo-1.png','storage/Recycle Bin/Photos/A-old.png','backup-manifest.json','README.txt']
         check("Download all my data builds a ZIP with profile, contacts, activity, files and Recycle Bin",all(any(name in item for item in zip_names) for name in required_zip),zip_names)
         check("Complete ZIP is saved through Android native bridge",page.evaluate("window.__NATIVE_BLOB?.name==='rao-personal-wallet-complete-data.zip' && window.__NATIVE_BLOB?.mime==='application/zip'"))
+        page.evaluate("window.WalletNative=undefined")
         page.click('#bottom-nav [data-page="home"]')
 
         # Gallery, preview, Download, Report, Move to Trash.
