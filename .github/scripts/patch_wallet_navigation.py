@@ -128,5 +128,25 @@ css += r"""
   }
 }
 """
+css += r"""
+/* Compact admin overview for short Android screens (e.g. 320x568). */
+@media (max-width:600px) and (max-height:600px) {
+  #admin-page:not(.admin-detail-open) > .back-link {font-size:8px!important;line-height:1!important;padding:2px 0!important;margin:0!important}
+  #admin-page:not(.admin-detail-open) > .admin-banner {padding:1px 0 2px!important;margin:0!important}
+  #admin-page:not(.admin-detail-open) > .admin-banner .gold-pill {font-size:6px!important;padding:2px 5px!important}
+  #admin-page:not(.admin-detail-open) > .admin-banner h1 {font-size:17px!important;margin:1px 0!important}
+  #admin-page:not(.admin-detail-open) > .admin-banner p {display:none!important}
+  #admin-page:not(.admin-detail-open) > .admin-stats {gap:4px!important;margin:3px 0 4px!important}
+  #admin-page:not(.admin-detail-open) > .admin-stats article {min-height:39px!important;padding:4px!important;gap:2px!important}
+  #admin-page:not(.admin-detail-open) > .admin-stats article small {font-size:6px!important}
+  #admin-page:not(.admin-detail-open) > .admin-stats article b {font-size:12px!important}
+  #admin-page:not(.admin-detail-open) > #admin-category-list {gap:5px!important;padding:1px 0!important}
+  #admin-page:not(.admin-detail-open) .admin-category {min-height:38px!important;padding:5px 8px!important}
+  #admin-page:not(.admin-detail-open) .admin-category-icon {width:24px!important;height:24px!important;font-size:13px!important}
+  #admin-page:not(.admin-detail-open) .admin-category-copy {gap:2px!important}
+  #admin-page:not(.admin-detail-open) .admin-category-copy b {font-size:9px!important}
+  #admin-page:not(.admin-detail-open) .admin-category-copy small {font-size:7px!important}
+}
+"""
 app_path.write_text(app,encoding='utf-8');css_path.write_text(css,encoding='utf-8')
 print('Applied isolated Settings/Admin single-screen navigation overrides.')
