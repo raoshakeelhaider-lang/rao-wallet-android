@@ -104,16 +104,26 @@ jobs:
       - name: Capture Android package configuration for diagnosis
         run: |
           set -euo pipefail
-          DIAG="wallet_src/android-package-diagnostics"
-          mkdir -p "$DIAG"
-          find wallet_src/android-native -type f \\
-            \\( -name 'AndroidManifest.xml' -o -name 'build.gradle' -o -name 'build.gradle.kts' \\
-               -o -name 'gradle.properties' -o -name 'settings.gradle' -o -name 'settings.gradle.kts' \\
-               -o -name 'gradle-wrapper.properties' \\) \\
-            -exec cp --parents {} "$DIAG" \\;
-          find "$DIAG" -type f -print | sort
-          test -s "$DIAG"/wallet_src/android-native/app/src/main/AndroidManifest.xml
-          test -s "$DIAG"/wallet_src/android-native/app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          root = Path("wallet_src/android-native")
+          out = Path("wallet_src/android-package-diagnostics")
+          names = {"AndroidManifest.xml", "build.gradle", "build.gradle.kts", "gradle.properties", "settings.gradle", "settings.gradle.kts", "gradle-wrapper.properties"}
+          for src in root.rglob("*"):
+              if src.is_file() and src.name in names:
+                  dst = out / src
+                  dst.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(src, dst)
+          required = [
+              out / "wallet_src/android-native/app/src/main/AndroidManifest.xml",
+              out / "wallet_src/android-native/app/build.gradle.kts",
+          ]
+          missing = [str(p) for p in required if not p.is_file()]
+          if missing:
+              raise SystemExit("Required Android config missing: " + ", ".join(missing))
+          print("Captured Android manifest and Gradle configuration.")
+          PY
 
       - name: Upload patched source and backend for integration inspection
         uses: actions/upload-artifact@v4
@@ -230,13 +240,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          gradle -p wallet_src/android-native assembleRelease --stacktrace \
-            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/rao-wallet-release.jks" \
-            -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
-            -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD" \\
-            -Pandroid.injected.signing.v1-enabled=true \\
-            -Pandroid.injected.signing.v2-enabled=true
+          gradle -p wallet_src/android-native assembleRelease --stacktrace -Pandroid.injected.signing.store.file="$RUNNER_TEMP/rao-wallet-release.jks" -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD" -Pandroid.injected.signing.v1-enabled=true -Pandroid.injected.signing.v2-enabled=true
           APK="wallet_src/android-native/app/build/outputs/apk/release/app-release.apk"
           test -s "$APK" || { echo "Release APK was not produced"; exit 1; }
           echo "=== APK PACKAGE / SDK COMPATIBILITY ==="
