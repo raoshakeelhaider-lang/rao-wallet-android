@@ -11,7 +11,7 @@ mock_path = qa / "mock-supabase.js"
 harness_path = qa / "harness.py"
 harness_text = harness_path.read_text(encoding="utf-8")
 old_route = "ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith('http://127.0.0.1') else route.abort())"
-new_route = "ctx.route('**/*', lambda route: route.abort() if route.request.url.endswith('/vendor/supabase.min.js') else (route.continue_() if route.request.url.startswith('http://127.0.0.1') else route.abort()))"
+new_route = "ctx.route('**/*', lambda route: route.abort() if route.request.url.endswith('/vendor/supabase.min.js') or route.request.url.endswith('/vendor/jszip.min.js') else (route.continue_() if route.request.url.startswith('http://127.0.0.1') else route.abort()))"
 if old_route in harness_text:
     harness_text = harness_text.replace(old_route, new_route, 1)
 elif new_route not in harness_text:
@@ -107,7 +107,7 @@ if old_metrics not in suite3 or old_summary not in suite3:
 suite3 = suite3.replace(old_metrics, new_metrics, 1).replace(old_summary, new_summary, 1)
 # suite3 creates its own contexts; keep the local Supabase bundle from replacing the mock there too.
 old_suite_route = "ctx.route('**/*',lambda r: r.continue_() if r.request.url.startswith('http://127.0.0.1') else r.abort())"
-new_suite_route = "ctx.route('**/*',lambda r: r.abort() if r.request.url.endswith('/vendor/supabase.min.js') else (r.continue_() if r.request.url.startswith('http://127.0.0.1') else r.abort()))"
+new_suite_route = "ctx.route('**/*',lambda r: r.abort() if r.request.url.endswith('/vendor/supabase.min.js') or r.request.url.endswith('/vendor/jszip.min.js') else (r.continue_() if r.request.url.startswith('http://127.0.0.1') else r.abort()))"
 if old_suite_route in suite3:
     suite3 = suite3.replace(old_suite_route, new_suite_route)
 elif new_suite_route not in suite3:
