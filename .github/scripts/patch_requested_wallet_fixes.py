@@ -2,12 +2,14 @@
 """Apply only the requested wallet viewport, panel, account and export fixes."""
 from pathlib import Path
 import sys
+import re
 
 if len(sys.argv) != 2:
     raise SystemExit("Usage: patch_requested_wallet_fixes.py <source-root>")
 root = Path(sys.argv[1]).resolve()
 app_path, html_path, css_path = root / "app.js", root / "index.html", root / "style.css"
-for p in (app_path, html_path, css_path):
+kt_path = root / "android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt"
+for p in (app_path, html_path, css_path, kt_path):
     if not p.is_file():
         raise SystemExit("Missing required wallet source: " + str(p))
 
@@ -114,7 +116,6 @@ backup = r'''async function createWalletBackup(){
   );
   say('backup-message','Building ZIP archive…');
   const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:3}});
-  if(blob.size>45*1024*1024)throw new Error('The complete ZIP is larger than the Android secure-download limit (45 MB). Use the web version on a computer to export this account without splitting or omitting files.');
   downloadBlob(blob,'rao-personal-wallet-complete-data.zip');
   const contactsCount=(contacts||[]).length;
   const note=warnings.length?' Some optional records were unavailable; see README.txt.':'';
@@ -281,6 +282,129 @@ css += r"""
  #home-page .folder-card small {font-size:8px!important}
 }
 """
+
+# Large ZIP exports stream directly into Android MediaStore in small base64 chunks.
+# This avoids a 45 MB cap and does not hold a second full base64 copy in memory.
+download_start = app.find("function downloadBlob(blob,filename){")
+download_end = app.find("function csvCell(value)", download_start)
+if download_start < 0 or download_end < 0:
+    raise SystemExit("downloadBlob function boundaries not found")
+download_fn = r"""function downloadBlob(blob,filename){
+ const fallback=()=>{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.style.display='none';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)};
+ const mime=blob?.type||'application/octet-stream';
+ if(window.WalletNative?.beginBlobSave&&blob?.size>45*1024*1024){
+  (async()=>{
+   if(!window.WalletNative.beginBlobSave(filename,mime))throw new Error('Android could not create the export file.');
+   const chunkSize=192*1024;
+   for(let offset=0;offset<blob.size;offset+=chunkSize){
+    const bytes=new Uint8Array(await blob.slice(offset,offset+chunkSize).arrayBuffer());
+    let binary='';for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
+    if(!window.WalletNative.appendBlobChunk(btoa(binary)))throw new Error('Android stopped while writing the export.');
+   }
+   if(!window.WalletNative.finishBlobSave())throw new Error('Android could not finish saving the export.');
+   walletActionNotice('Complete data ZIP saved to Downloads / My Personal Wallet.');
+  })().catch(e=>{try{window.WalletNative?.cancelBlobSave?.()}catch{}walletActionNotice('Large export could not be saved: '+(e.message||'Unknown error'),true)});
+  return;
+ }
+ if(window.WalletNative?.saveBlob&&blob?.size<=45*1024*1024){
+  const reader=new FileReader();
+  reader.onload=()=>{const raw=String(reader.result||''),comma=raw.indexOf(',');let saved=false;try{if(comma>=0)saved=!!window.WalletNative.saveBlob(raw.slice(comma+1),filename,mime)}catch(e){console.warn('Native file save failed',e)}if(!saved)fallback()};
+  reader.onerror=fallback;reader.readAsDataURL(blob);return;
+ }
+ fallback();
+}
+"""
+app = app[:download_start] + download_fn + app[download_end:]
+
+kt = kt_path.read_text(encoding="utf-8")
+stream_methods = r"""
+        private var pendingBlobUri: Uri? = null
+        private var pendingBlobStream: java.io.OutputStream? = null
+
+        @JavascriptInterface
+        @Synchronized
+        fun beginBlobSave(filename: String, mimeType: String): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+            cancelBlobSave()
+            return try {
+                val safeName = filename.substringAfterLast('/').substringAfterLast('\\')
+                    .replace(Regex("[^A-Za-z0-9._-]"), "_").take(140).ifBlank { "wallet-export.zip" }
+                val type = mimeType.takeIf { it.contains('/') && !it.endsWith("/*") } ?: "application/octet-stream"
+                val directory = when {
+                    type.startsWith("image/") -> Environment.DIRECTORY_PICTURES
+                    type.startsWith("video/") -> Environment.DIRECTORY_MOVIES
+                    type.startsWith("audio/") -> Environment.DIRECTORY_MUSIC
+                    else -> Environment.DIRECTORY_DOWNLOADS
+                }
+                val collection = when {
+                    type.startsWith("image/") -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                    type.startsWith("video/") -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                    type.startsWith("audio/") -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                    else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
+                }
+                val values = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, safeName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, type)
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, directory + "/My Personal Wallet")
+                    put(MediaStore.MediaColumns.IS_PENDING, 1)
+                }
+                val uri = contentResolver.insert(collection, values) ?: return false
+                pendingBlobUri = uri
+                pendingBlobStream = contentResolver.openOutputStream(uri) ?: throw IllegalStateException("Could not open the export destination.")
+                true
+            } catch (_: Exception) {
+                cancelBlobSave()
+                false
+            }
+        }
+
+        @JavascriptInterface
+        @Synchronized
+        fun appendBlobChunk(base64Chunk: String): Boolean {
+            if (base64Chunk.length > 400000) return false
+            return try {
+                val stream = pendingBlobStream ?: return false
+                stream.write(Base64.decode(base64Chunk, Base64.DEFAULT))
+                true
+            } catch (_: Exception) { false }
+        }
+
+        @JavascriptInterface
+        @Synchronized
+        fun finishBlobSave(): Boolean {
+            val uri = pendingBlobUri ?: return false
+            return try {
+                val stream = pendingBlobStream ?: throw IllegalStateException("Export stream is unavailable.")
+                stream.flush()
+                stream.close()
+                pendingBlobStream = null
+                val complete = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
+                contentResolver.update(uri, complete, null, null)
+                pendingBlobUri = null
+                true
+            } catch (_: Exception) {
+                cancelBlobSave()
+                false
+            }
+        }
+
+        @JavascriptInterface
+        @Synchronized
+        fun cancelBlobSave() {
+            try { pendingBlobStream?.close() } catch (_: Exception) {}
+            pendingBlobStream = null
+            pendingBlobUri?.let { try { contentResolver.delete(it, null, null) } catch (_: Exception) {} }
+            pendingBlobUri = null
+        }
+
+"""
+if "fun beginBlobSave(" not in kt:
+    anchor = "        @JavascriptInterface\n        fun saveBlob(base64Data: String"
+    if kt.count(anchor) != 1:
+        raise SystemExit("Native saveBlob insertion point not found")
+    kt = kt.replace(anchor, stream_methods + anchor, 1)
+
+kt_path.write_text(kt, encoding="utf-8")
 
 app_path.write_text(app, encoding="utf-8")
 html_path.write_text(html, encoding="utf-8")
