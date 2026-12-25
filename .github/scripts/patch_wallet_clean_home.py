@@ -50,7 +50,14 @@ insert = anchor + """
  const sheet=$('home-folder-sheet'),fab=$('home-add-fab');
  // Lift global Home controls above the WebView page layers so no transparent
  // viewport wrapper can steal taps; hide the Home FAB on every other page.
- if(fab)document.body.appendChild(fab);
+ if(fab){
+   document.body.appendChild(fab);
+   fab.style.setProperty('position','fixed','important');
+   fab.style.setProperty('z-index','2147483647','important');
+   fab.style.setProperty('pointer-events','auto','important');
+   fab.style.setProperty('left','50%','important');
+   fab.style.setProperty('bottom','calc(96px + env(safe-area-inset-bottom))','important');
+ }
  if(sheet)document.body.appendChild(sheet);
  const syncFab=()=>fab?.classList.toggle('hidden',!$('home-page')||$('home-page').classList.contains('hidden'));
  if($('wallet-view'))new MutationObserver(syncFab).observe($('wallet-view'),{subtree:true,attributes:true,attributeFilter:['class']});
