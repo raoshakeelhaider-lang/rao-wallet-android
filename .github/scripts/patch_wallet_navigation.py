@@ -18,11 +18,11 @@ new5="function renderPage(name){if(name!=='settings')window.walletResetSettingsN
 if old5 in app: app=app.replace(old5,new5,1)
 elif new5 not in app: raise SystemExit('Page render navigation anchor missing')
 old2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.scrollTop=0;"
-new2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.scrollTo(0,0);"
+new2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.querySelectorAll(':scope > .admin-banner,:scope > .admin-stats,:scope > #admin-stats-error,:scope > #admin-category-list').forEach(x=>x.classList.add('admin-detail-hidden'));page.scrollTo(0,0);"
 if old2 in app: app=app.replace(old2,new2,1)
 elif new2 not in app: raise SystemExit('Admin category navigation anchor missing')
 old3="window.walletResetAdminNav=()=>{page.scrollTop=0;page.classList.remove('admin-detail-open');list.classList.remove('hidden');panels.classList.add('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'))};"
-new3="window.walletResetAdminNav=()=>{page.scrollTo(0,0);page.classList.remove('admin-detail-open');list.classList.remove('hidden');panels.classList.add('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'))};"
+new3="window.walletResetAdminNav=()=>{page.scrollTo(0,0);page.classList.remove('admin-detail-open');page.querySelectorAll('.admin-detail-hidden').forEach(x=>x.classList.remove('admin-detail-hidden'));list.classList.remove('hidden');panels.classList.add('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'))};"
 if old3 in app: app=app.replace(old3,new3,1)
 elif new3 not in app: raise SystemExit('Admin reset navigation anchor missing')
 css += r"""
@@ -109,7 +109,7 @@ css += r"""
     overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;
     padding:0 0 calc(82px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important
   }
-  #admin-page.admin-detail-open > .back-link,
+  #admin-page .admin-detail-hidden {display:none!important}\n  #admin-page.admin-detail-open > .back-link,
   #admin-page.admin-detail-open > .admin-banner,
   #admin-page.admin-detail-open > .admin-stats,
   #admin-page.admin-detail-open > #admin-stats-error,
