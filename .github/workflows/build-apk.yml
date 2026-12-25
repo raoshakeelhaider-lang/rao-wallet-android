@@ -101,6 +101,20 @@ jobs:
             exit 1
           fi
 
+      - name: Capture Android package configuration for diagnosis
+        run: |
+          set -euo pipefail
+          DIAG="wallet_src/android-package-diagnostics"
+          mkdir -p "$DIAG"
+          find wallet_src/android-native -type f \\
+            \\( -name 'AndroidManifest.xml' -o -name 'build.gradle' -o -name 'build.gradle.kts' \\
+               -o -name 'gradle.properties' -o -name 'settings.gradle' -o -name 'settings.gradle.kts' \\
+               -o -name 'gradle-wrapper.properties' \\) \\
+            -exec cp --parents {} "$DIAG" \\;
+          find "$DIAG" -type f -print | sort
+          test -s "$DIAG"/wallet_src/android-native/app/src/main/AndroidManifest.xml
+          test -s "$DIAG"/wallet_src/android-native/app/build.gradle.kts
+
       - name: Upload patched source and backend for integration inspection
         uses: actions/upload-artifact@v4
         with:
@@ -230,6 +244,17 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -v -c 4 "$APK"
           echo "=== APK SIGNATURE VERIFICATION ==="
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > wallet_src/android-package-diagnostics/built-apk-manifest.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > wallet_src/android-package-diagnostics/built-apk-badging.txt
+          cp "$APK" wallet_src/android-package-diagnostics/app-release.apk
+
+      - name: Upload Android package diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rao-Wallet-Android-Package-Diagnostics
+          path: wallet_src/android-package-diagnostics/**
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
