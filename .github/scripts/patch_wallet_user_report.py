@@ -6,6 +6,22 @@ app=root/'app.js'; css=root/'style.css'
 if not app.is_file() or not css.is_file(): raise SystemExit('Wallet source missing')
 s=app.read_text(encoding='utf-8')
 
+# Ensure the shared notice helper exists before preview/report patches run.
+# Earlier patch stages can introduce calls to walletActionNotice without defining it.
+if 'function walletActionNotice(' not in s:
+    anchor='function openPreview('
+    pos=s.find(anchor)
+    if pos < 0: raise SystemExit('openPreview function anchor missing')
+    notice = """
+function walletActionNotice(message,isError=false){
+ let node=document.getElementById('wallet-action-notice');
+ if(!node){node=document.createElement('div');node.id='wallet-action-notice';node.setAttribute('role','status');node.setAttribute('aria-live','polite');const host=document.querySelector('#wallet-view')||document.querySelector('main')||document.body;host.prepend(node)}
+ node.textContent=String(message||'');node.classList.toggle('is-error',!!isError);node.classList.add('visible');
+ clearTimeout(node._walletNoticeTimer);node._walletNoticeTimer=setTimeout(()=>node.classList.remove('visible'),5000);
+}
+"""
+    s=s[:pos]+notice+'\\n'+s[pos:]
+
 # Reusable in-app dialog: no browser prompt/confirm/alert for preview actions.
 if 'function walletActionDialog(' not in s:
     anchor='function walletActionNotice(message,isError=false){'
