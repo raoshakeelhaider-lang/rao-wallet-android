@@ -166,8 +166,8 @@ css += r"""
 /* REQUESTED FIXES — final mobile layout overrides */
 @media (max-width:760px) {
   .app-shell {height:100dvh!important;max-height:100dvh!important;min-height:0!important;overflow:hidden!important}
-  .app-shell > main {display:block!important;position:relative!important;flex:1 1 0%!important;height:0!important;min-height:0!important;max-height:none!important;overflow:hidden!important;padding:0 0 calc(88px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
-  #wallet-view:not(.hidden) {position:relative!important;display:block!important;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important}
+  .app-shell > main {display:block!important;position:relative!important;flex:1 1 auto!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden!important;padding:0 0 calc(88px + env(safe-area-inset-bottom,0px))!important;box-sizing:border-box!important}
+  .app-shell > main > #wallet-view:not(.hidden) {position:relative!important;display:block!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;overflow:hidden!important}
   #wallet-view > #home-page:not(.hidden) {
     position:absolute!important;inset:0!important;display:flex!important;flex-direction:column!important;
     width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
