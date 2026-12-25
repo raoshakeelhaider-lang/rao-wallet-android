@@ -245,7 +245,7 @@ try:
         page.locator('.settings-category',has_text='Account, Activity & Backup').click()
         settings_panel_geometry=page.locator('#settings-page .settings-category-panel:not(.hidden)').evaluate("""e=>{const a=[...e.children].filter(x=>getComputedStyle(x).display!=='none'&&!x.classList.contains('hidden')).map(x=>x.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(a[i].left<a[j].right-1&&a[i].right>a[j].left+1&&a[i].top<a[j].bottom-1&&a[i].bottom>a[j].top+1)return {overlap:true,count:a.length};return {overlap:false,count:a.length}}""")
         check("Settings content rows are visually separated",not settings_panel_geometry["overlap"],settings_panel_geometry)
-        page.locator("#settings-page .settings-back").click()
+        page.locator("#settings-page .settings-category-panel:not(.hidden) .settings-back").click()
         check("Settings Back returns to the category list",page.locator("#settings-page .settings-category-list").is_visible() and page.locator("#settings-page .settings-category-panel:not(.hidden)").count()==0)
         page.locator('.settings-category',has_text='Appearance').click()
         appearance_open=page.locator("#settings-page .settings-category-panel:not(.hidden)").count()
