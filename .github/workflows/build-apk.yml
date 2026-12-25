@@ -180,13 +180,42 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build the self-contained Android APK
-        run: gradle -p wallet_src/android-native assembleDebug --stacktrace
+      - name: Decode and validate release signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS"; exit 1; }
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rao-wallet-release.jks"
+          chmod 600 "$RUNNER_TEMP/rao-wallet-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/rao-wallet-release.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "Release keystore and alias validated."
 
-      - name: Upload APK
+      - name: Build signed Android Release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle -p wallet_src/android-native assembleRelease --stacktrace \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/rao-wallet-release.jks" \
+            -Pandroid.injected.signing.store.password="$ANDROID_KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$ANDROID_KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$ANDROID_KEY_PASSWORD"
+          APK="wallet_src/android-native/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK" || { echo "Release APK was not produced"; exit 1; }
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -v -c 4 "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+
+      - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: My-Personal-Wallet-RAO-Gold-Icon-APK
-          path: wallet_src/android-native/app/build/outputs/apk/debug/app-debug.apk
+          name: Rao-Wallet-Signed-Release-APK
+          path: wallet_src/android-native/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
