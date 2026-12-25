@@ -160,6 +160,16 @@ try:
         page = new_page(browser, port, (360, 740), "userA")
         check("initial screen has no JavaScript errors", not page.errors, page.errors)
 
+        # Clean add-first Home and functional folder chooser.
+        check("Home no longer renders cramped folder cards", page.locator("#home-page .folder-card").count() == 0)
+        check("Home shows a large accessible add button", page.locator("#home-add-fab").is_visible())
+        page.locator("#home-add-fab").click()
+        page.wait_for_selector("#home-folder-sheet:not(.hidden)", timeout=3000)
+        check("Home add menu exposes all six destinations", page.locator("#home-folder-sheet [data-home-folder]").count() == 6)
+        check("Home add menu includes Photos, Videos, Documents, Audio, Contacts and Recycle", set(page.locator("#home-folder-sheet [data-home-folder]").evaluate_all("(els)=>els.map(e=>e.dataset.homeFolder)")) == {"photos","videos","documents","audio","contacts","recycle"})
+        page.locator("#home-sheet-close").click()
+        check("Home folder chooser closes cleanly", page.locator("#home-folder-sheet").evaluate("(e)=>e.classList.contains('hidden')"))
+
         # Gallery, preview, Download, Report, Move to Trash.
         open_folder(page, "photos")
         page.wait_for_selector("#folder-page.gallery-mode", timeout=5000)
