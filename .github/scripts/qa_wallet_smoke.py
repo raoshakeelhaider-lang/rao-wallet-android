@@ -201,11 +201,16 @@ try:
 
         before_reports = page.evaluate("window.__MOCK.DB.wallet_reports.length")
         page.locator("#preview-foot .preview-action").nth(1).click()
-        page.wait_for_timeout(300)
+        page.wait_for_selector(".wallet-action-dialog[role='dialog']", timeout=3000)
+        page.locator(".wallet-action-dialog textarea").fill("QA regression report")
+        page.locator(".wallet-action-dialog button.primary-btn").click()
+        page.wait_for_function("window.__MOCK.DB.wallet_reports.length === arguments[0]", arg=before_reports + 1, timeout=3000)
         after_reports = page.evaluate("window.__MOCK.DB.wallet_reports.length")
         check("Preview Report action records a report", after_reports == before_reports + 1, f"{before_reports}->{after_reports}")
 
         page.locator("#preview-foot .preview-action").nth(2).click()
+        page.wait_for_selector(".wallet-action-dialog[role='dialog']", timeout=3000)
+        page.locator(".wallet-action-dialog button.primary-btn").click()
         page.wait_for_function("document.getElementById('preview-overlay').classList.contains('hidden')", timeout=3000)
         trashed = page.evaluate("""([folder,name])=>Object.values(window.__MOCK.STORE).flat().some(f=>f.name.includes('__'+name)) &&
           !(window.__MOCK.STORE[window.__MOCK.current.id+'/'+folder]||[]).some(f=>f.name===name)""", ["photos", first_name])
