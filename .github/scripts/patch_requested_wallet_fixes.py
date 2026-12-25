@@ -554,5 +554,451 @@ kt_path.write_text(kt, encoding="utf-8")
 
 app_path.write_text(app, encoding="utf-8")
 html_path.write_text(html, encoding="utf-8")
+
+# Keep each Admin/Settings category as a true separate page. The source contains
+# broad legacy display:block !important rules; these scoped rules deliberately
+# outrank them and preserve the .hidden state used by the navigation handlers.
+css += r"""
+
+/* ADMIN + APP SETTINGS: separated navigation and single-category detail pages */
+@media (max-width:760px) {
+  #admin-page .admin-category-panels.hidden,
+  #settings-page .settings-category-panels.hidden {
+    display:none!important;
+    visibility:hidden!important;
+  }
+  #admin-page .admin-category-panel.hidden,
+  #admin-page .admin-category-panels .admin-category-panel.hidden,
+  #settings-page .settings-category-panel.hidden,
+  #settings-page .settings-category-panels .settings-category-panel.hidden {
+    display:none!important;
+    visibility:hidden!important;
+    position:absolute!important;
+    pointer-events:none!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden),
+  #settings-page .settings-category-panel:not(.hidden) {
+    display:block!important;
+    visibility:visible!important;
+    position:relative!important;
+    pointer-events:auto!important;
+  }
+  #admin-page .admin-category-list {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:stretch!important;
+    gap:12px!important;
+    margin:14px 0 20px!important;
+  }
+  #admin-page .admin-category {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:10px!important;
+    min-width:0!important;
+    min-height:68px!important;
+    height:auto!important;
+    margin:0!important;
+    padding:11px!important;
+    border:1px solid var(--line)!important;
+    border-radius:14px!important;
+    position:relative!important;
+    overflow:hidden!important;
+  }
+  #admin-page .admin-category-copy {display:grid!important;gap:4px!important;min-width:0!important;flex:1 1 auto!important}
+  #admin-page .admin-category-copy b {display:block!important;line-height:1.2!important;overflow-wrap:anywhere!important}
+  #admin-page .admin-category-copy small {display:block!important;line-height:1.25!important;overflow-wrap:anywhere!important}
+  #admin-page .admin-category-arrow {flex:0 0 auto!important}
+  #admin-page .admin-category-panels:not(.hidden) {
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) {
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    min-height:0!important;
+    margin:0 0 18px!important;
+    padding:0!important;
+    clear:both!important;
+    overflow:visible!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) > .admin-category-back {
+    display:inline-flex!important;
+    position:relative!important;
+    margin:0 0 12px!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) > .content-card {
+    display:block!important;
+    position:relative!important;
+    width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:14px!important;
+    border:1px solid var(--line)!important;
+    border-radius:16px!important;
+    overflow:visible!important;
+    box-sizing:border-box!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) .admin-users-heading {
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    gap:12px!important;
+    width:100%!important;
+    margin:0 0 14px!important;
+    padding:0 0 12px!important;
+    border-bottom:1px solid var(--line)!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) .admin-users-heading > div:first-child {
+    display:block!important;
+    position:relative!important;
+    width:100%!important;
+    margin:0!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) .admin-users-heading h2 {
+    display:block!important;
+    margin:4px 0 0!important;
+    line-height:1.2!important;
+    overflow-wrap:anywhere!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) .admin-users-tools {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:stretch!important;
+    gap:9px!important;
+    width:100%!important;
+    margin:0!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) .admin-users-tools input {
+    display:block!important;
+    grid-column:1/-1!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:none!important;
+    margin:0!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) .admin-users-tools button {
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:40px!important;
+    margin:0!important;
+    white-space:normal!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) #admin-users.item-list {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    align-items:stretch!important;
+    gap:12px!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) #admin-users .admin-user-row {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    align-items:start!important;
+    gap:12px!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:13px!important;
+    border:1px solid var(--line)!important;
+    border-radius:13px!important;
+    background:var(--panel2)!important;
+    position:relative!important;
+    box-sizing:border-box!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) #admin-users .report-details {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:6px!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    overflow-wrap:anywhere!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) #admin-users .report-details strong {
+    display:block!important;
+    line-height:1.3!important;
+    overflow-wrap:anywhere!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) #admin-users .report-details p {
+    display:block!important;
+    margin:0!important;
+    line-height:1.35!important;
+    overflow-wrap:anywhere!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) #admin-users .admin-user-actions {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:9px!important;
+    width:100%!important;
+    margin:0!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) #admin-users .admin-user-actions button {
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:40px!important;
+    margin:0!important;
+    white-space:normal!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) .admin-pagination {
+    display:flex!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:10px!important;
+    width:100%!important;
+    margin:14px 0!important;
+    padding:10px 0!important;
+    border-top:1px solid var(--line)!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) .notice,
+  #admin-page .admin-category-panel:not(.hidden) .message {
+    display:block!important;
+    position:relative!important;
+    width:100%!important;
+    margin:12px 0 0!important;
+    line-height:1.45!important;
+    overflow-wrap:anywhere!important;
+  }
+
+  #settings-page .settings-category-list {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    align-content:start!important;
+    gap:11px!important;
+    width:100%!important;
+    margin:12px 0!important;
+    padding:2px!important;
+  }
+  #settings-page .settings-category {
+    display:flex!important;
+    position:relative!important;
+    align-items:center!important;
+    gap:12px!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:64px!important;
+    height:auto!important;
+    margin:0!important;
+    padding:12px!important;
+    border:1px solid var(--line)!important;
+    border-radius:14px!important;
+    box-sizing:border-box!important;
+  }
+  #settings-page .settings-category-copy,
+  #settings-page .settings-category > span:nth-child(2) {
+    display:block!important;
+    min-width:0!important;
+    flex:1 1 auto!important;
+  }
+  #settings-page .settings-category b,
+  #settings-page .settings-category small {
+    display:block!important;
+    line-height:1.3!important;
+    overflow-wrap:anywhere!important;
+  }
+  #settings-page .settings-category small {margin-top:4px!important}
+  #settings-page .settings-category-panels:not(.hidden) {
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    min-height:0!important;
+    overflow:visible!important;
+  }
+  #settings-page .settings-category-panel:not(.hidden) {
+    display:block!important;
+    position:relative!important;
+    width:100%!important;
+    min-width:0!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:14px!important;
+    border:1px solid var(--line)!important;
+    border-radius:16px!important;
+    box-sizing:border-box!important;
+    overflow:visible!important;
+  }
+  #settings-page .settings-category-panel:not(.hidden) > .settings-back {
+    display:inline-flex!important;
+    position:relative!important;
+    margin:0 0 14px!important;
+  }
+  #settings-page .settings-category-panel:not(.hidden) > h3 {
+    display:block!important;
+    position:relative!important;
+    margin:16px 0 10px!important;
+    padding:0 0 9px!important;
+    border-bottom:1px solid var(--line)!important;
+    line-height:1.3!important;
+  }
+  #settings-page .settings-category-panel:not(.hidden) > form,
+  #settings-page .settings-category-panel:not(.hidden) > .backup-tools,
+  #settings-page .settings-category-panel:not(.hidden) > p,
+  #settings-page .settings-category-panel:not(.hidden) > button,
+  #settings-page .settings-category-panel:not(.hidden) > hr {
+    position:relative!important;
+    width:100%!important;
+    margin:12px 0!important;
+    box-sizing:border-box!important;
+  }
+  #settings-page .settings-category-panel:not(.hidden) .profile-form {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:12px!important;
+    margin:12px 0!important;
+  }
+  #settings-page .settings-category-panel:not(.hidden) .profile-form label {
+    display:grid!important;
+    gap:6px!important;
+    margin:0!important;
+  }
+  #settings-page .settings-category-panel:not(.hidden) .backup-tools {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:10px!important;
+    padding:13px!important;
+    margin:14px 0!important;
+    border:1px solid var(--line)!important;
+    border-radius:13px!important;
+  }
+  #settings-page .settings-category-panel:not(.hidden) .backup-tools > * {
+    position:relative!important;
+    width:100%!important;
+    margin:0!important;
+  }
+  #settings-page .settings-category-panel:not(.hidden) .activity-tools {
+    display:flex!important;
+    flex-wrap:wrap!important;
+    gap:9px!important;
+    margin:8px 0!important;
+  }
+  #settings-page .settings-category-panel:not(.hidden) .item-list {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:10px!important;
+    margin:10px 0!important;
+  }
+
+  /* Admin account detail sheet: readable summary and separated folder sections. */
+  #admin-account-view:not(.hidden) {
+    display:grid!important;
+    position:fixed!important;
+    inset:0!important;
+    z-index:120!important;
+    width:100vw!important;
+    height:100dvh!important;
+    padding:0!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    background:var(--bg)!important;
+    place-items:start center!important;
+  }
+  #admin-account-view .account-sheet-card {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    align-content:start!important;
+    gap:13px!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:100dvh!important;
+    margin:0!important;
+    padding:12px 14px calc(28px + env(safe-area-inset-bottom,0px))!important;
+    box-sizing:border-box!important;
+  }
+  #admin-account-view .account-sheet-head {
+    display:flex!important;
+    position:sticky!important;
+    top:0!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:12px!important;
+    width:100%!important;
+    margin:0!important;
+    padding:10px 0!important;
+    background:var(--bg)!important;
+    border-bottom:1px solid var(--line)!important;
+  }
+  #admin-account-view .account-summary {
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:9px!important;
+    width:100%!important;
+    margin:0!important;
+  }
+  #admin-account-view .account-summary > div {
+    display:grid!important;
+    gap:5px!important;
+    min-width:0!important;
+    padding:10px!important;
+    border:1px solid var(--line)!important;
+    border-radius:12px!important;
+  }
+  #admin-account-view .admin-folder-section {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:10px!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:13px!important;
+    border:1px solid var(--line)!important;
+    border-radius:13px!important;
+  }
+  #admin-account-view .admin-folder-section h3 {
+    display:block!important;
+    margin:0!important;
+    padding:0 0 8px!important;
+    border-bottom:1px solid var(--line)!important;
+  }
+  #admin-account-view .admin-folder-section .item-row {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:9px!important;
+    width:100%!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:10px!important;
+    border:1px solid var(--line)!important;
+    border-radius:11px!important;
+    box-sizing:border-box!important;
+  }
+  #admin-account-view .admin-folder-section .row-actions {
+    display:flex!important;
+    flex-wrap:wrap!important;
+    gap:8px!important;
+    width:100%!important;
+    margin:0!important;
+  }
+}
+@media(max-width:380px) {
+  #admin-page .admin-category-list {gap:9px!important}
+  #admin-page .admin-category {min-height:64px!important;padding:9px!important}
+  #admin-page .admin-category-copy b {font-size:10px!important}
+  #admin-page .admin-category-copy small {font-size:8px!important}
+  #admin-page .admin-category-panel:not(.hidden) > .content-card,
+  #settings-page .settings-category-panel:not(.hidden) {padding:11px!important}
+  #admin-page .admin-category-panel:not(.hidden) #admin-users .admin-user-row {padding:10px!important}
+}
+"""
+
 css_path.write_text(css, encoding="utf-8")
 print("Applied requested folder, Home, Admin/Settings, account-delete and complete-export fixes.")
