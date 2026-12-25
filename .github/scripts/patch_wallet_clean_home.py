@@ -58,6 +58,14 @@ insert = anchor + """
  syncFab();
  const close=()=>sheet?.classList.add('hidden');
  fab?.addEventListener('click',()=>sheet?.classList.remove('hidden'));
+ // The legacy page viewport can sit above the floating button in some Android
+ // WebView builds. Route taps at the button's visible rectangle to the chooser.
+ document.addEventListener('click',event=>{
+   if(!fab||fab.classList.contains('hidden'))return;
+   const r=fab.getBoundingClientRect();
+   if(event.clientX>=r.left&&event.clientX<=r.right&&event.clientY>=r.top&&event.clientY<=r.bottom)
+     sheet?.classList.remove('hidden');
+ },true);
  $('home-sheet-close')?.addEventListener('click',close);
  sheet?.querySelector('.home-sheet-scrim')?.addEventListener('click',close);
  sheet?.querySelectorAll('[data-home-folder]').forEach(button=>button.addEventListener('click',()=>{
