@@ -34,6 +34,7 @@ jobs:
           python3 .github/scripts/patch_wallet_runtime.py wallet_src
           python3 .github/scripts/patch_wallet_final.py wallet_src
           python3 .github/scripts/patch_wallet_mobile_layout.py wallet_src
+          python3 .github/scripts/patch_wallet_user_report.py wallet_src
           mkdir -p wallet_src/vendor wallet_src/android-native/app/src/main/assets/www/vendor
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2' -o wallet_src/vendor/supabase.min.js
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' -o wallet_src/vendor/jszip.min.js
@@ -67,6 +68,9 @@ jobs:
           grep -F "WalletNative?.consumePendingReauth?.()" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "Page " wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "No file was returned by Android" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "walletActionNotice('Download started. Check Gallery or Downloads.')" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "#wallet-view>.page.hidden" wallet_src/android-native/app/src/main/assets/www/style.css
+          grep -F "#contacts-area .section-title h2" wallet_src/android-native/app/src/main/assets/www/style.css
           grep -F "onStop()" wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
           grep -F "onResume()" wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
           grep -F "filePickerActive" wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
