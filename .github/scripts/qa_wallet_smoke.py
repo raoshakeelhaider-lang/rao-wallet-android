@@ -107,6 +107,23 @@ suite3 = suite3.replace(
     chr(10).join(["    selected=set(filter(None,os.environ.get('ONLY_VIEWPORTS','').split(',')))","    for vpn,vp in VIEWPORTS.items():","        if selected and vpn not in selected: continue"]),
     1
 )
+# Assert the six Home folder cards remain visible; redesigned upload controls are
+# scoped to each opened folder rather than replacing the Home navigation.
+home_start = suite3.find("        # ---------- HOME: 2 per row, 3 rows, screen filled ----------")
+home_end = suite3.find("        # ---------- every bottom-menu page scrolls to its last element ----------", home_start)
+if home_start >= 0 and home_end > home_start:
+    home_checks = """        # ---------- HOME: all six original folders remain available ----------
+        pg=new_page(b,9841,vp,'userA')
+        if not vpn.startswith('tablet'):
+            cards=pg.locator('#home-page .folder-card')
+            keys=set(cards.evaluate_all("(els)=>els.map(e=>e.dataset.folder)"))
+            rec(vpn,'home: six folder cards are present',cards.count()==6 and keys=={'photos','videos','documents','audio','contacts','recycle'},keys)
+            rec(vpn,'home: no empty add-only replacement',pg.locator('#home-page .home-clean-stage').count()==0)
+            pg.screenshot(path=os.path.join(HERE,f'home_{vpn}.png')) if os.environ.get('SHOTS') else None
+"""
+    suite3 = suite3[:home_start] + home_checks + suite3[home_end:]
+elif "home: six folder cards are present" not in suite3:
+    raise SystemExit("Could not locate legacy Home layout assertions in suite3.py")
 suite3_path.write_text(suite3, encoding="utf-8")
 
 # The SQL setup file is not part of the Android ZIP; keep the runtime quota tests,
@@ -135,8 +152,7 @@ def check(label, ok, detail=""):
     results.append((label, bool(ok), str(detail)[:500]))
 
 def open_folder(page, folder):
-    page.locator("#home-add-fab").click(force=True)
-    page.locator('#home-folder-sheet [data-home-folder="' + folder + '"]').click()
+    page.locator('#home-page .folder-card[data-folder="' + folder + '"]').click()
     if folder != "recycle":
         page.wait_for_selector("#folder-pin:visible", timeout=5000)
         page.fill("#folder-pin", "1234")
@@ -161,15 +177,11 @@ try:
         page = new_page(browser, port, (360, 740), "userA")
         check("initial screen has no JavaScript errors", not page.errors, page.errors)
 
-        # Clean add-first Home and functional folder chooser.
-        check("Home no longer renders cramped folder cards", page.locator("#home-page .folder-card").count() == 0)
-        check("Home shows a large accessible add button", page.locator("#home-add-fab").is_visible())
-        page.locator("#home-add-fab").click()
-        page.wait_for_selector("#home-folder-sheet:not(.hidden)", timeout=3000)
-        check("Home add menu exposes all six destinations", page.locator("#home-folder-sheet [data-home-folder]").count() == 6)
-        check("Home add menu includes Photos, Videos, Documents, Audio, Contacts and Recycle", set(page.locator("#home-folder-sheet [data-home-folder]").evaluate_all("(els)=>els.map(e=>e.dataset.homeFolder)")) == {"photos","videos","documents","audio","contacts","recycle"})
-        page.locator("#home-sheet-close").click()
-        check("Home folder chooser closes cleanly", page.locator("#home-folder-sheet").evaluate("(e)=>e.classList.contains('hidden')"))
+        # Home must retain all six folder destinations; the redesigned plus interface is inside each folder.
+        home_folders=page.locator("#home-page .folder-card")
+        home_keys=set(home_folders.evaluate_all("(els)=>els.map(e=>e.dataset.folder)"))
+        check("Home displays all six original folder cards", home_folders.count()==6 and home_keys=={"photos","videos","documents","audio","contacts","recycle"}, home_keys)
+        check("Home does not replace folders with an empty add-only screen", page.locator("#home-page .home-clean-stage").count()==0 and page.locator("#home-add-fab").count()==0)
 
         # Gallery, preview, Download, Report, Move to Trash.
         open_folder(page, "photos")
