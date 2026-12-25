@@ -163,5 +163,20 @@ css += r"""
   }
 }
 """
+css += r"""
+/* Force a bounded scroll viewport around the selected long-detail panel. */
+@media (max-width:760px) {
+  #wallet-view > #settings-page.settings-detail-open > .content-card > .settings-category-panels:not(.hidden) {
+    display:block!important;width:100%!important;height:calc(100dvh - 164px)!important;max-height:none!important;
+    min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important
+  }
+  #wallet-view > #admin-page.admin-detail-open > #admin-category-panels:not(.hidden) {
+    display:block!important;width:100%!important;height:calc(100dvh - 164px)!important;max-height:none!important;
+    min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important
+  }
+}
+"""
 app_path.write_text(app,encoding='utf-8');css_path.write_text(css,encoding='utf-8')
 print('Applied isolated Settings/Admin single-screen navigation overrides.')
