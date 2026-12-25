@@ -67,6 +67,9 @@ css = css_path.read_text(encoding="utf-8")
 css += """
 
 /* Add-first Home and consistent full-screen folder workspaces. */
+#home-page { pointer-events:none !important; }
+#home-page > * { pointer-events:auto !important; }
+
 .home-clean-stage {
   position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
   width:100%; min-height:clamp(390px, calc(100dvh - 300px), 650px);
