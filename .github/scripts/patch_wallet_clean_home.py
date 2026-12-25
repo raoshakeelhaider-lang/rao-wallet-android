@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replace cramped home folder cards with a clean add-first launcher and normalize folder screens."""
+"""Keep all six Home folder cards and normalize the interfaces inside opened folders."""
 from pathlib import Path
 import sys
 
@@ -66,36 +66,4 @@ css += """
 html_path.write_text(html, encoding="utf-8")
 js_path.write_text(js, encoding="utf-8")
 css_path.write_text(css, encoding="utf-8")
-# Keep the regression test aligned with Android hit-testing: click the visible
-# floating button coordinates, allowing the page-level tap router to receive it.
-qa_script = Path(__file__).with_name("qa_wallet_smoke.py")
-if qa_script.is_file():
-    qa = qa_script.read_text(encoding="utf-8")
-    old_click = '        page.locator("#home-add-fab").click()'
-    new_click = '''        fab_box=page.locator("#home-add-fab").bounding_box()
-        page.mouse.click(fab_box["x"]+fab_box["width"]/2,fab_box["y"]+fab_box["height"]/2)'''
-    if old_click in qa:
-        qa_script.write_text(qa.replace(old_click, new_click, 1), encoding="utf-8")
-
-# Replace the legacy six-card home geometry assertions with responsive checks
-# for the add-first Home launcher and its six functional folder destinations.
-suite3_path = root / "qa-tests" / "suite3.py"
-if suite3_path.is_file():
-    suite3 = suite3_path.read_text(encoding="utf-8")
-    start = suite3.find("        # ---------- HOME: 2 per row, 3 rows, screen filled ----------")
-    end = suite3.find("        # ---------- every bottom-menu page scrolls to its last element ----------", start)
-    if start < 0 or end < 0:
-        raise SystemExit("Could not locate legacy Home layout assertions in suite3.py")
-    replacement = """        # ---------- HOME: add-first launcher, responsive button and folder chooser ----------
-        pg=new_page(b,9841,vp,'userA')
-        if not vpn.startswith('tablet'):
-            fab=pg.locator('#home-add-fab'); box=fab.bounding_box()
-            rec(vpn,'home: add button is visible and fully inside viewport',fab.is_visible() and box is not None and box['x']>=0 and box['y']>=0 and box['x']+box['width']<=vp[0] and box['y']+box['height']<=vp[1],box)
-            rec(vpn,'home: legacy cramped folder cards removed',pg.locator('#home-page .folder-card').count()==0)
-            rec(vpn,'home: all six folder destinations available',pg.locator('#home-folder-sheet [data-home-folder]').count()==6)
-            rec(vpn,'home: no overflow',not overflow_report(pg),overflow_report(pg))
-            pg.screenshot(path=os.path.join(HERE,f'home_{vpn}.png')) if os.environ.get('SHOTS') else None
-"""
-    suite3_path.write_text(suite3[:start] + replacement + suite3[end:], encoding="utf-8")
-
-print("Applied clean Home launcher, folder chooser, and full-screen folder layouts.")
+print("Restored six Home folders and applied full-screen folder workspaces.")
