@@ -53,7 +53,7 @@ insert = anchor + """
  const nav=$('bottom-nav');
  if(nav){
    nav.style.setProperty('position','fixed','important');
-   nav.style.setProperty('z-index','2147483647','important');
+   nav.style.setProperty('z-index','5000','important');
    nav.style.setProperty('isolation','isolate','important');
  }
  if(fab&&nav){
