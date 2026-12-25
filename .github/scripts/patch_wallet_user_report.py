@@ -39,6 +39,11 @@ function walletActionDialog({title,message,placeholder='',confirmLabel='Continue
 """
     s=s[:end]+dialog+s[end:]
 
+old="if(!url)return alert('A preview link could not be created for this file. Please try again.');"
+new="if(!url){walletActionNotice('A preview link could not be created for this file. Please try again.',true);return}"
+if old not in s: raise SystemExit('Preview URL error anchor missing')
+s=s.replace(old,new,1)
+
 # Preview trash action: replace native confirm with an app-owned dialog and inline errors.
 old="if(!confirm('Move this file to the Recycle Bin?'))return;"
 new="if(!await walletActionDialog({title:'Move to Recycle Bin?',message:'This file will be moved to your Recycle Bin.',confirmLabel:'Move to Trash'}))return;"
