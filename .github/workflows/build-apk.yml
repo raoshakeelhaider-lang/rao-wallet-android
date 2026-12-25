@@ -68,7 +68,7 @@ jobs:
           grep -F "WalletNative?.consumePendingReauth?.()" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "Page " wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "No file was returned by Android" wallet_src/android-native/app/src/main/assets/www/app.js
-          grep -F "walletActionNotice('Download started. Check Gallery or Downloads.')" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "walletActionNotice('Download started. Check your Gallery or Downloads.')" wallet_src/android-native/app/src/main/assets/www/app.js
           python3 - <<'PY'
           from pathlib import Path
           app = Path("wallet_src/android-native/app/src/main/assets/www/app.js").read_text(encoding="utf-8")
