@@ -206,7 +206,7 @@ try:
         check("Mobile bottom navigation has delegated tap handling", "walletBottomNav?.addEventListener('click'" in app_source and "event.stopImmediatePropagation()" in app_source)
         check("Mobile layout reserves the bottom navigation area and removes fixed gallery height", "calc(76px + env(safe-area-inset-bottom))" in css_source and "#folder-page.gallery-mode" in css_source and "height: auto !important" in css_source)
         check("Bottom navigation accepts touch without covering modal sheets", "z-index: 10 !important" in css_source and "z-index: 11 !important" in css_source and ("z-index:1000" in css_source or "z-index: 1000" in css_source) and "pointer-events: auto !important" in css_source and "touch-action: manipulation !important" in css_source)
-        check("Android exports save generated CSV/ZIP files through MediaStore", "fun saveBlob(base64Data: String" in native and "MediaStore.Downloads.EXTERNAL_CONTENT_URI" in native and "MediaStore.MediaColumns.RELATIVE_PATH" in native and "window.WalletNative?.saveBlob" in app_source)
+        check("Android exports small files and streams large ZIP files through MediaStore", "fun saveBlob(base64Data: String" in native and "fun beginBlobSave(" in native and "fun appendBlobChunk(" in native and "fun finishBlobSave(" in native and "MediaStore.Downloads.EXTERNAL_CONTENT_URI" in native and "window.WalletNative?.beginBlobSave" in app_source and "window.WalletNative?.saveBlob" in app_source)
         check("Admin account downloads call the native DownloadManager bridge", "window.WalletNative.downloadFile(file.download_url,file.name,mime)" in app_source)
         page = new_page(browser, port, (360, 740), "userA")
         check("initial screen has no JavaScript errors", not page.errors, page.errors)
@@ -429,6 +429,20 @@ try:
         admin_page.evaluate("downloadBlob(new Blob(['wallet-export-test'],{type:'text/csv'}),'wallet-test.csv')")
         admin_page.wait_for_function("!!window.__NATIVE_BLOB", timeout=3000)
         check("Generated CSV/ZIP downloads use the Android MediaStore bridge", admin_page.evaluate("window.__NATIVE_BLOB?.name==='wallet-test.csv' && window.__NATIVE_BLOB?.mime==='text/csv'"))
+        admin_page.evaluate("""()=>{
+          window.__STREAM={chunks:0,finished:false};
+          window.WalletNative={
+            beginBlobSave:(name,mime)=>{window.__STREAM.name=name;window.__STREAM.mime=mime;return true},
+            appendBlobChunk:(chunk)=>{window.__STREAM.chunks++;return !!chunk},
+            finishBlobSave:()=>{window.__STREAM.finished=true;return true},
+            cancelBlobSave:()=>{window.__STREAM.cancelled=true}
+          };
+          const large={size:46*1024*1024,type:'application/zip',slice:()=>new Blob(['chunk'])};
+          downloadBlob(large,'wallet-complete-large.zip');
+        }""")
+        admin_page.wait_for_function("window.__STREAM?.finished===true",timeout=5000)
+        stream=admin_page.evaluate("window.__STREAM")
+        check("Large complete ZIP is streamed in bounded chunks without a size cap",stream["finished"] and stream["chunks"]>100 and stream["name"]=="wallet-complete-large.zip" and stream["mime"]=="application/zip",stream)
         admin_page.context.close()
 
         # Exercise the real UI login and logout handlers with the isolated Auth mock.
