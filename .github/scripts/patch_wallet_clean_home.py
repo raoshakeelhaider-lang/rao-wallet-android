@@ -50,14 +50,8 @@ insert = anchor + """
  const sheet=$('home-folder-sheet'),fab=$('home-add-fab');
  // Lift global Home controls above the WebView page layers so no transparent
  // viewport wrapper can steal taps; hide the Home FAB on every other page.
- if(fab){
-   document.body.appendChild(fab);
-   fab.style.setProperty('position','fixed','important');
-   fab.style.setProperty('z-index','2147483647','important');
-   fab.style.setProperty('pointer-events','auto','important');
-   fab.style.setProperty('left','50%','important');
-   fab.style.setProperty('bottom','calc(96px + env(safe-area-inset-bottom))','important');
- }
+ const nav=$('bottom-nav');
+ if(fab&&nav)nav.appendChild(fab);
  if(sheet)document.body.appendChild(sheet);
  const syncFab=()=>fab?.classList.toggle('hidden',!$('home-page')||$('home-page').classList.contains('hidden'));
  if($('wallet-view'))new MutationObserver(syncFab).observe($('wallet-view'),{subtree:true,attributes:true,attributeFilter:['class']});
@@ -81,16 +75,7 @@ css = css_path.read_text(encoding="utf-8")
 css += """
 
 /* Add-first Home and consistent full-screen folder workspaces. */
-.app-shell { pointer-events:none !important; }
-.app-shell > * { pointer-events:auto !important; }
-main { pointer-events:none !important; }
-#wallet-view { pointer-events:none !important; }
-#wallet-view > * { pointer-events:auto !important; }
-#home-page { pointer-events:none !important; }
-#home-page > * { pointer-events:auto !important; }
-#home-page > .home-clean-stage { pointer-events:none !important; }
-#home-page, #home-page * { pointer-events:none !important; }
-#home-page #profile-open, #home-page .avatar-edit, #home-page .upgrade-link { pointer-events:auto !important; }
+
 
 .home-clean-stage {
   position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
@@ -105,7 +90,8 @@ main { pointer-events:none !important; }
 .home-art-folder { display:grid; place-items:center; width:112px; height:90px; border:2px solid var(--gold); border-radius:20px; color:var(--gold); font-size:46px; background:linear-gradient(145deg,#164b8b,#071a3a 70%); box-shadow:0 12px 36px #0008,0 0 24px #d9ad4f35; transform:rotate(-5deg); }
 .home-art-file { position:absolute; display:grid; place-items:center; width:48px; height:48px; border:1px solid #8eb8ff; border-radius:12px; color:#fff; background:linear-gradient(145deg,#247bd6,#0b2e68); box-shadow:0 8px 18px #0007; font-size:24px; }
 .home-art-file-one { top:0; left:70px; }.home-art-file-two { left:0; top:78px; transform:rotate(-12deg); }.home-art-file-three { right:0; top:78px; transform:rotate(10deg); }
-.home-add-fab { position:fixed; bottom:calc(96px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); z-index:2500; width:76px; height:76px; border:2px solid #ffe39a; border-radius:50%; color:#102344; background:linear-gradient(145deg,#fff0a9,#e6b93f); font-size:52px; line-height:1; box-shadow:0 0 0 7px #e6b93f18,0 10px 32px #0008,0 0 34px #e6b93f55; }
+.bottom-nav { isolation:isolate; }
+.home-add-fab { position:absolute; top:-84px; bottom:auto; left:50%; transform:translateX(-50%); z-index:1100; width:76px; height:76px; border:2px solid #ffe39a; border-radius:50%; color:#102344; background:linear-gradient(145deg,#fff0a9,#e6b93f); font-size:52px; line-height:1; box-shadow:0 0 0 7px #e6b93f18,0 10px 32px #0008,0 0 34px #e6b93f55; }
 .home-add-fab:active,.folder-add-fab:active { transform:scale(.96); }
 .home-add-hint { position:absolute; bottom:3px; color:var(--muted); font-size:9px; letter-spacing:1.5px; }
 .home-storage-strip { margin-top:4px; }
