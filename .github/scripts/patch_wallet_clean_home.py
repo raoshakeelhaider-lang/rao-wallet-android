@@ -36,7 +36,7 @@ new = """<section class="home-clean-stage" aria-label="Private wallet">
     <button id="home-sheet-close" class="home-sheet-close" type="button">Cancel</button>
   </div>
 </div>
-<section class="storage-strip glass home-storage-strip"><div class="storage-ring" aria-hidden="true"><span id="storage-ring-percent">—</span></div><div class="storage-info"><div class="storage-line"><b>Cloud storage</b><span id="storage-usage">Calculating…</span></div><small id="storage-caption">Your personal storage overview</small><small id="storage-warning" class="storage-warning hidden" role="status">Storage is almost full.</small></div><button class="upgrade-link" data-page="storage">Storage details <span>↗</span></button></section>"""
+"""
 if old in html:
     html = html.replace(old, new, 1)
 elif 'id="home-add-fab"' not in html:
