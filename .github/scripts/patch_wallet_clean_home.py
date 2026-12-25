@@ -165,4 +165,15 @@ css += """
 html_path.write_text(html, encoding="utf-8")
 js_path.write_text(js, encoding="utf-8")
 css_path.write_text(css, encoding="utf-8")
+# Keep the regression test aligned with Android hit-testing: click the visible
+# floating button coordinates, allowing the page-level tap router to receive it.
+qa_script = Path(__file__).with_name("qa_wallet_smoke.py")
+if qa_script.is_file():
+    qa = qa_script.read_text(encoding="utf-8")
+    old_click = '        page.locator("#home-add-fab").click()'
+    new_click = '''        fab_box=page.locator("#home-add-fab").bounding_box()
+        page.mouse.click(fab_box["x"]+fab_box["width"]/2,fab_box["y"]+fab_box["height"]/2)'''
+    if old_click in qa:
+        qa_script.write_text(qa.replace(old_click, new_click, 1), encoding="utf-8")
+
 print("Applied clean Home launcher, folder chooser, and full-screen folder layouts.")
