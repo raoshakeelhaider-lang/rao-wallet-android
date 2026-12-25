@@ -250,7 +250,7 @@ try:
         page.locator('.settings-category',has_text='Appearance').click()
         appearance_open=page.locator("#settings-page .settings-category-panel:not(.hidden)").count()
         check("A different Settings category opens its own separate page",appearance_open==1 and page.locator("#settings-page .settings-category-panel:not(.hidden) .theme-choice").count()==3,appearance_open)
-        page.locator("#settings-page .settings-back").click()
+        page.locator("#settings-page .settings-category-panel:not(.hidden) .settings-back").click()
         page.click('#bottom-nav [data-page="home"]')
 
         # Gallery, preview, Download, Report, Move to Trash.
