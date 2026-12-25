@@ -9,6 +9,14 @@ old="function closePanel(){panels.querySelectorAll('.settings-category-panel').f
 new="function closePanel(){panels.querySelectorAll('.settings-category-panel').forEach(x=>x.classList.add('hidden'));nav.classList.remove('hidden');$('settings-page')?.classList.remove('settings-detail-open')}\n function openPanel(panel,key){nav.classList.add('hidden');panels.querySelectorAll('.settings-category-panel').forEach(x=>x.classList.add('hidden'));panel.classList.remove('hidden');$('settings-page')?.classList.add('settings-detail-open');$('settings-page')?.scrollTo(0,0);history.pushState({wallet:true,walletPage:'settings',walletSettingsCategory:key},'','#settings/'+encodeURIComponent(key))}"
 if old in app: app=app.replace(old,new,1)
 elif new not in app: raise SystemExit('Settings category navigation anchor missing')
+old4="window.walletCloseSettingsCategoryFromHistory=()=>{const active=panels.querySelector('.settings-category-panel:not(.hidden)');if(!active)return false;closePanel();return true};"
+new4=old4+"\n window.walletResetSettingsNav=()=>closePanel();"
+if old4 in app: app=app.replace(old4,new4,1)
+elif new4 not in app: raise SystemExit('Settings reset navigation anchor missing')
+old5="function renderPage(name){const target=$(name+'-page')||$('home-page');document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));"
+new5="function renderPage(name){if(name!=='settings')window.walletResetSettingsNav?.();const target=$(name+'-page')||$('home-page');document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));"
+if old5 in app: app=app.replace(old5,new5,1)
+elif new5 not in app: raise SystemExit('Page render navigation anchor missing')
 old2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.scrollTop=0;"
 new2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.scrollTo(0,0);"
 if old2 in app: app=app.replace(old2,new2,1)
