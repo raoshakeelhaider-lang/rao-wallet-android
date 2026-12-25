@@ -148,5 +148,18 @@ css += r"""
   #admin-page:not(.admin-detail-open) .admin-category-copy small {font-size:7px!important}
 }
 """
+css += r"""
+/* Long category details scroll inside their own detail page, never on the landing list. */
+@media (max-width:760px) {
+  #settings-page.settings-detail-open .settings-category-panel:not(.hidden) {
+    max-height:calc(100dvh - 158px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+    overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important
+  }
+  #admin-page.admin-detail-open .admin-category-panel:not(.hidden) {
+    max-height:calc(100dvh - 158px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+    overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important
+  }
+}
+"""
 app_path.write_text(app,encoding='utf-8');css_path.write_text(css,encoding='utf-8')
 print('Applied isolated Settings/Admin single-screen navigation overrides.')
