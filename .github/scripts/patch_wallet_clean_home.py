@@ -67,6 +67,7 @@ css = css_path.read_text(encoding="utf-8")
 css += """
 
 /* Add-first Home and consistent full-screen folder workspaces. */
+main { pointer-events:none !important; }
 #wallet-view { pointer-events:none !important; }
 #wallet-view > * { pointer-events:auto !important; }
 #home-page { pointer-events:none !important; }
