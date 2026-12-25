@@ -135,7 +135,8 @@ def check(label, ok, detail=""):
     results.append((label, bool(ok), str(detail)[:500]))
 
 def open_folder(page, folder):
-    page.click(f'.folder-card[data-folder="{folder}"]')
+    page.locator("#home-add-fab").click()
+    page.locator('#home-folder-sheet [data-home-folder="' + folder + '"]').click()
     if folder != "recycle":
         page.wait_for_selector("#folder-pin:visible", timeout=5000)
         page.fill("#folder-pin", "1234")
