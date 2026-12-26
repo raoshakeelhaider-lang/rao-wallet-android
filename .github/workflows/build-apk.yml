@@ -107,12 +107,17 @@ jobs:
           from pathlib import Path
           app = Path("wallet_src/android-native/app/src/main/assets/www/app.js").read_text(encoding="utf-8")
           main = Path("wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt").read_text(encoding="utf-8")
+          login_start = app.index("$('login-form').addEventListener('submit',async e=>{")
+          signup_start = app.index("$('signup-form').addEventListener('submit',async e=>{")
+          otp_start = app.index("$('otp-form').addEventListener('submit',async e=>{")
+          login = app[login_start:signup_start]
+          signup = app[signup_start:otp_start]
           checks = {
               "auth screen explicitly remains active": "function showAuth(){window.WalletNative?.setAuthFlowActive?.(true);" in app,
               "wallet screen alone clears auth mode": "function showWallet(user){window.WalletNative?.setAuthFlowActive?.(false);" in app,
-              "login submit protects auth flow": "window.WalletNative?.setAuthFlowActive?.(true);" in app[app.index("$('login-form').addEventListener('submit,async e=>{"):app.index("$('signup-form').addEventListener('submit,async e=>{")],
-              "signup submit protects auth flow": "window.WalletNative?.setAuthFlowActive?.(true);" in app[app.index("$('signup-form').addEventListener('submit,async e=>{"):app.index("$('otp-form').addEventListener('submit,async e=>{")],
-              "OTP submit protects auth flow": "$('otp-form').addEventListener('submit',async e=>{window.WalletNative?.setAuthFlowActive?.(true);" in app,
+              "login submit protects auth flow": "window.WalletNative?.setAuthFlowActive?.(true);" in login,
+              "signup submit protects auth flow": "window.WalletNative?.setAuthFlowActive?.(true);" in signup,
+              "OTP submit protects auth flow": "window.WalletNative?.setAuthFlowActive?.(true);" in app[otp_start:],
               "auth lifecycle state is thread-visible": "@Volatile private var authFlowActive = true" in main,
               "minimize only requests reauth after login": "if (!filePickerActive && !authFlowActive && pageLoaded)" in main,
               "Back remains on auth screen": "if (authFlowActive) return" in main,
