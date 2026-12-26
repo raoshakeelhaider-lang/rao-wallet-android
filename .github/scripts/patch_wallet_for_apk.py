@@ -75,7 +75,7 @@ s = s.replace("window.walletRequireForegroundSignIn=async()=>{window.__walletReq
 a = s.index("$('login-form').addEventListener('submit',async e=>{")
 b = s.index("$('signup-form').addEventListener('submit',async e=>{", a)
 s = s[:a] + """$('login-form').addEventListener('submit',async e=>{
- e.preventDefault();if(!client)return say('auth-message','Supabase could not be initialized.');
+ e.preventDefault();window.WalletNative?.setAuthFlowActive?.(true);if(!client)return say('auth-message','Supabase could not be initialized.');
  const email=$('login-email').value.trim(),password=$('login-password').value;
  say('auth-message','Checking your password…');
  const {data,error}=await client.auth.signInWithPassword({email,password});
@@ -85,9 +85,9 @@ s = s[:a] + """$('login-form').addEventListener('submit',async e=>{
 """ + s[b:]
 
 a = s.index("$('signup-form').addEventListener('submit',async e=>{")
-b = s.index("$('otp-form').addEventListener('submit',async e=>{", a)
+b = s.index("$('otp-form').addEventListener('submit',async e=>{window.WalletNative?.setAuthFlowActive?.(true);", a)
 s = s[:a] + """$('signup-form').addEventListener('submit',async e=>{
- e.preventDefault();if(!client)return say('auth-message','Supabase could not be initialized.');
+ e.preventDefault();window.WalletNative?.setAuthFlowActive?.(true);if(!client)return say('auth-message','Supabase could not be initialized.');
  const password=$('signup-password').value;
  if(password.length<8||!/[a-z]/.test(password)||!/[A-Z]/.test(password)||!/[0-9]/.test(password)||!/[\\W_]/.test(password))return say('auth-message','Use at least 8 characters with uppercase, lowercase, a number and a symbol.');
  const {data:registrationOpen,error:registrationError}=await client.rpc('wallet_public_registration_open');
@@ -123,7 +123,7 @@ s = s.replace("{redirectTo:location.href.split('#')[0]}", "{redirectTo:'https://
 lines = s.splitlines()
 for i, line in enumerate(lines):
     if line.startswith("if(client){client.auth.getSession()"):
-        lines[i] = "if(client){const forceSignIn=!!window.WalletNative?.consumePendingReauth?.();if(forceSignIn){window.walletRequireForegroundSignIn()}else{client.auth.getSession().then(({data})=>{if(data.session&&!hasAuthCallback&&!currentUser)showWallet(data.session.user)});}client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){showPasswordRecovery();return}if(event==='SIGNED_OUT')showAuth();else if(session?.user&&!currentUser&&!hasAuthCallback)showWallet(session.user)})}else say('auth-message',SUPABASE_CONFIGURED?'Supabase client unavailable. Check internet connection.':'Connect a separate Testing Supabase project in app.js before using this Testing Copy. Production backend is intentionally disconnected.')"
+        lines[i] = "if(client){const forceSignIn=!!window.WalletNative?.consumePendingReauth?.();if(forceSignIn){window.walletRequireForegroundSignIn()}else{client.auth.getSession().then(({data})=>{if(data.session&&!hasAuthCallback&&!currentUser)showWallet(data.session.user)});}client.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'){showPasswordRecovery();return}if(event==='SIGNED_OUT'){window.WalletNative?.setAuthFlowActive?.(true);showAuth()}else if(session?.user&&!currentUser&&!hasAuthCallback)showWallet(session.user)})}else say('auth-message',SUPABASE_CONFIGURED?'Supabase client unavailable. Check internet connection.':'Connect a separate Testing Supabase project in app.js before using this Testing Copy. Production backend is intentionally disconnected.')"
         break
 else:
     raise SystemExit("Auth session restoration handler not found")
