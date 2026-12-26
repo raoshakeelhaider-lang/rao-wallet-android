@@ -253,27 +253,50 @@ jobs:
           cp "$APK" wallet_src/android-package-diagnostics/app-release.apk
 
       - name: Install and launch APK on Android 13 emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 33
-          arch: x86_64
-          profile: pixel_2
-          disable-animations: true
-          script: |
-            set -euo pipefail
-            APK="wallet_src/android-native/app/build/outputs/apk/release/app-release.apk"
-            test -s "$APK"
-            echo "=== ANDROID 13 PACKAGE INSTALL TEST ==="
-            timeout 180 adb install -r "$APK"
-            echo "=== PACKAGE MANAGER CONFIRMATION ==="
-            adb shell pm path com.raosignature.wallet
-            adb shell dumpsys package com.raosignature.wallet | grep -E "versionCode=|versionName="
-            echo "=== LAUNCH TEST ==="
-            adb shell am force-stop com.raosignature.wallet
-            adb shell monkey -p com.raosignature.wallet -c android.intent.category.LAUNCHER 1
-            sleep 15
-            adb shell dumpsys activity activities | grep -F "com.raosignature.wallet"
-            echo "ANDROID 13 INSTALL AND LAUNCH TEST PASSED"
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platform-tools" "emulator" "system-images;android-33;default;x86_64"
+          echo "no" | avdmanager create avd --force -n wallet-test --package "system-images;android-33;default;x86_64" --device pixel_2
+          AVD_DIR="$HOME/.android/avd/wallet-test.avd"
+          python3 - "$AVD_DIR/config.ini" <<'PY'
+          import sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          s = p.read_text() if p.exists() else ""
+          p.write_text(s + "\ndisk.dataPartition.size=2G\nhw.ramSize=2048\nhw.cpu.ncore=2\n")
+          print(p.read_text())
+          PY
+          "$ANDROID_HOME/emulator/emulator" -list-avds
+          nohup "$ANDROID_HOME/emulator/emulator" -avd wallet-test -port 5554 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          adb start-server
+          BOOTED=0
+          for i in $(seq 1 180); do
+            if adb -s emulator-5554 get-state >/dev/null 2>&1 && [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+              BOOTED=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$BOOTED" != "1" ]; then
+            cat "$RUNNER_TEMP/emulator.log"
+            adb devices -l
+            exit 1
+          fi
+          APK="wallet_src/android-native/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          echo "=== ANDROID 13 PACKAGE INSTALL TEST ==="
+          timeout 180 adb -s emulator-5554 install -r "$APK"
+          echo "=== PACKAGE MANAGER CONFIRMATION ==="
+          adb -s emulator-5554 shell pm path com.raosignature.wallet
+          adb -s emulator-5554 shell dumpsys package com.raosignature.wallet | grep -E "versionCode=|versionName="
+          echo "=== LAUNCH TEST ==="
+          adb -s emulator-5554 shell am force-stop com.raosignature.wallet
+          adb -s emulator-5554 shell monkey -p com.raosignature.wallet -c android.intent.category.LAUNCHER 1
+          sleep 15
+          adb -s emulator-5554 shell dumpsys activity activities | grep -F "com.raosignature.wallet"
+          echo "ANDROID 13 INSTALL AND LAUNCH TEST PASSED"
+          adb -s emulator-5554 emu kill || true
+
       - name: Upload Android package diagnostics
         uses: actions/upload-artifact@v4
         with:
