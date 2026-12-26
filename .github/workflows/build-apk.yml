@@ -351,7 +351,17 @@ jobs:
           adb -s emulator-5554 shell monkey -p com.raosignature.wallet -c android.intent.category.LAUNCHER 1
           sleep 15
           adb -s emulator-5554 shell dumpsys activity activities | grep -F "com.raosignature.wallet"
-          echo "ANDROID 13 INSTALL AND LAUNCH TEST PASSED"
+          echo "=== AUTH SCREEN BACK BUTTON TEST ==="
+          adb -s emulator-5554 shell input keyevent 4
+          sleep 2
+          adb -s emulator-5554 shell dumpsys activity activities | grep -E "topResumedActivity=.*com.raosignature.wallet/.MainActivity|mResumedActivity:.*com.raosignature.wallet/.MainActivity"
+          echo "=== AUTH SCREEN BACKGROUND / RESUME TEST ==="
+          adb -s emulator-5554 shell input keyevent 3
+          sleep 2
+          adb -s emulator-5554 shell monkey -p com.raosignature.wallet -c android.intent.category.LAUNCHER 1
+          sleep 3
+          adb -s emulator-5554 shell dumpsys activity activities | grep -E "topResumedActivity=.*com.raosignature.wallet/.MainActivity|mResumedActivity:.*com.raosignature.wallet/.MainActivity"
+          echo "ANDROID 13 INSTALL, LAUNCH, AUTH BACK AND RESUME TESTS PASSED"
           adb -s emulator-5554 emu kill || true
 
       - name: Upload Android package diagnostics
