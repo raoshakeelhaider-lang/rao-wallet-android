@@ -283,7 +283,7 @@ jobs:
           print(p.read_text())
           PY
           "$ANDROID_HOME/emulator/emulator" -list-avds
-          nohup "$ANDROID_HOME/emulator/emulator" -avd wallet-test -port 5554 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          nohup "$ANDROID_HOME/emulator/emulator" -avd wallet-test -port 5554 -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel auto > "$RUNNER_TEMP/emulator.log" 2>&1 &
           adb start-server
           BOOTED=0
           for i in $(seq 1 180); do
