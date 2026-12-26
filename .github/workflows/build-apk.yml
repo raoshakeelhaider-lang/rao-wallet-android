@@ -255,6 +255,11 @@ jobs:
       - name: Install and launch APK on Android 13 emulator
         run: |
           set -euo pipefail
+          echo "=== FREE RUNNER DISK SPACE BEFORE EMULATOR SETUP ==="
+          df -h "$RUNNER_TEMP"
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/ndk
+          echo "=== FREE RUNNER DISK SPACE AFTER CLEANUP ==="
+          df -h "$RUNNER_TEMP"
           sdkmanager --install "platform-tools" "emulator" "system-images;android-33;default;x86_64"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -265,8 +270,16 @@ jobs:
           import sys
           from pathlib import Path
           p = Path(sys.argv[1])
+          import re
           s = p.read_text() if p.exists() else ""
-          p.write_text(s + "\ndisk.dataPartition.size=2G\nhw.ramSize=2048\nhw.cpu.ncore=2\n")
+          def set_value(text, key, value):
+              pattern = rf"(?m)^{re.escape(key)}=.*$"
+              if re.search(pattern, text):
+                  return re.sub(pattern, f"{key}={value}", text)
+              return text.rstrip() + f"\n{key}={value}\n"
+          for key, value in (("disk.dataPartition.size", "2G"), ("hw.ramSize", "2048"), ("hw.cpu.ncore", "2")):
+              s = set_value(s, key, value)
+          p.write_text(s)
           print(p.read_text())
           PY
           "$ANDROID_HOME/emulator/emulator" -list-avds
