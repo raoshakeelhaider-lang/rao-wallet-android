@@ -85,7 +85,7 @@ s = s[:a] + """$('login-form').addEventListener('submit',async e=>{
 """ + s[b:]
 
 a = s.index("$('signup-form').addEventListener('submit',async e=>{")
-b = s.index("$('otp-form').addEventListener('submit',async e=>{window.WalletNative?.setAuthFlowActive?.(true);", a)
+b = s.index("$('otp-form').addEventListener('submit',async e=>{", a)
 s = s[:a] + """$('signup-form').addEventListener('submit',async e=>{
  e.preventDefault();window.WalletNative?.setAuthFlowActive?.(true);if(!client)return say('auth-message','Supabase could not be initialized.');
  const password=$('signup-password').value;
@@ -104,6 +104,7 @@ s = s[:a] + """$('signup-form').addEventListener('submit',async e=>{
  say('auth-message','A six-digit code was requested. Check your email inbox and spam folder.');startOtpResendCooldown(60);$('signup-otp')?.focus();
 });
 """ + s[b:]
+s = once(s, "$('otp-form').addEventListener('submit',async e=>{", "$('otp-form').addEventListener('submit',async e=>{window.WalletNative?.setAuthFlowActive?.(true);", "OTP auth lifecycle guard")
 
 s = once(s, "client.auth.verifyOtp({email:signupEmail,token,type:'signup'})",
          "client.auth.verifyOtp({email:signupEmail,token,type:signupOtpType})", "signup OTP verify")
