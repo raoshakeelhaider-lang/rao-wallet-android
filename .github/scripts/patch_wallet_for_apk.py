@@ -305,6 +305,12 @@ gradle.write_text("""plugins { id("com.android.application"); id("org.jetbrains.
 android {
     namespace = "com.raosignature.wallet"
     compileSdk = 35
+    // Keep DEX entries uncompressed for broad APK installer/runtime compatibility.
+    packaging {
+        dex {
+            useLegacyPackaging = false
+        }
+    }
     defaultConfig {
         applicationId = "com.raosignature.wallet"
         minSdk = 23
