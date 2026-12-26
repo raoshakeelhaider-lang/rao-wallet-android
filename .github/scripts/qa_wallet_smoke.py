@@ -196,7 +196,7 @@ try:
     with sync_playwright() as p:
         browser = p.chromium.launch()
         native = (root / "android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt").read_text(encoding="utf-8")
-        check("Android lifecycle marks app background for reauthentication", "override fun onStop()" in native and "if (!filePickerActive && pageLoaded)" in native)
+        check("Android lifecycle marks app background for reauthentication except during Gmail authentication", "override fun onStop()" in native and "if (!filePickerActive && !authFlowActive && pageLoaded)" in native and "setAuthFlowActive" in native)
         check("Android resume consumes reauthentication and protects file picker", "override fun onResume()" in native and "consumePendingReauth()" in native and "filePickerActive = true" in native)
         check("Android picker preserves URI access and multi-file selections", "FLAG_GRANT_READ_URI_PERMISSION" in native and "clipData" in native and "distinct().toTypedArray()" in native)
         check("Android download bridge saves media through DownloadManager", "fun downloadFile" in native and "DownloadManager.Request" in native and "MimeTypeMap" in native and "Environment.DIRECTORY_PICTURES" in native)
