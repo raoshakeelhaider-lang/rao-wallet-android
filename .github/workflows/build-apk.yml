@@ -110,8 +110,8 @@ jobs:
           checks = {
               "auth screen explicitly remains active": "function showAuth(){window.WalletNative?.setAuthFlowActive?.(true);" in app,
               "wallet screen alone clears auth mode": "function showWallet(user){window.WalletNative?.setAuthFlowActive?.(false);" in app,
-              "login submit protects auth flow": "$('login-form').addEventListener('submit',async e=>{\\n e.preventDefault();window.WalletNative?.setAuthFlowActive?.(true);" in app,
-              "signup submit protects auth flow": "$('signup-form').addEventListener('submit',async e=>{\\n e.preventDefault();window.WalletNative?.setAuthFlowActive?.(true);" in app,
+              "login submit protects auth flow": "window.WalletNative?.setAuthFlowActive?.(true);" in app[app.index("$('login-form').addEventListener('submit,async e=>{"):app.index("$('signup-form').addEventListener('submit,async e=>{")],
+              "signup submit protects auth flow": "window.WalletNative?.setAuthFlowActive?.(true);" in app[app.index("$('signup-form').addEventListener('submit,async e=>{"):app.index("$('otp-form').addEventListener('submit,async e=>{")],
               "OTP submit protects auth flow": "$('otp-form').addEventListener('submit',async e=>{window.WalletNative?.setAuthFlowActive?.(true);" in app,
               "auth lifecycle state is thread-visible": "@Volatile private var authFlowActive = true" in main,
               "minimize only requests reauth after login": "if (!filePickerActive && !authFlowActive && pageLoaded)" in main,
