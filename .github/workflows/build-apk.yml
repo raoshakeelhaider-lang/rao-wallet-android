@@ -256,8 +256,11 @@ jobs:
         run: |
           set -euo pipefail
           sdkmanager --install "platform-tools" "emulator" "system-images;android-33;default;x86_64"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo "no" | avdmanager create avd --force -n wallet-test --package "system-images;android-33;default;x86_64" --device pixel_2
-          AVD_DIR="$HOME/.android/avd/wallet-test.avd"
+          AVD_DIR="$ANDROID_AVD_HOME/wallet-test.avd"
+          test -d "$AVD_DIR" || { echo "AVD was not created at the configured ANDROID_AVD_HOME: $ANDROID_AVD_HOME"; find "$RUNNER_TEMP" -maxdepth 5 -name wallet-test.ini -o -name config.ini; exit 1; }
           python3 - "$AVD_DIR/config.ini" <<'PY'
           import sys
           from pathlib import Path
