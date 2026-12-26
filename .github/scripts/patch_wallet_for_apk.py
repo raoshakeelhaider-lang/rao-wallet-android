@@ -286,6 +286,9 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Android API")
     override fun onBackPressed() {
+        // During sign-in, account creation, and OTP verification, Back must not
+        // exit or restart the app; keep the current authentication page visible.
+        if (authFlowActive) return
         if (::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
     }
 }
@@ -298,10 +301,10 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.raosignature.wallet"
-        minSdk = 30
+        minSdk = 23
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
