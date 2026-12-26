@@ -63,11 +63,12 @@ s = once(s,
 s = s.replace("$('login-otp-form')?.classList.add('hidden');if($('login-otp'))$('login-otp').value='';pendingLoginEmail='';", "")
 s = s.replace("$('login-otp-form')?.classList.add('hidden');", "")
 anchor = "function showWallet(user){"
-reauth = """window.walletRequireForegroundSignIn=async()=>{if(window.__walletReauthInProgress)return;window.__walletReauthInProgress=true;try{if(client)await client.auth.signOut({scope:'local'})}catch(e){console.warn('Local sign-out failed',e)}finally{showAuth();say('auth-message','The app was minimized. Please sign in again to continue.');window.__walletReauthInProgress=false}};
+reauth = """window.walletRequireForegroundSignIn=async()=>{if(window.__walletReauthInProgress)return;window.__walletReauthInProgress=true;try{if(client)await client.auth.signOut({scope:'local'})}catch(e){console.warn('Local sign-out failed',e)}finally{window.WalletNative?.setAuthFlowActive?.(true);showAuth();say('auth-message','The app was minimized. Please sign in again to continue.');window.__walletReauthInProgress=false}};
 """
 if s.count(anchor) != 1:
     raise SystemExit("Wallet sign-in insertion point not found")
 s = s.replace(anchor, reauth + anchor, 1)
+s = s.replace(anchor, "window.WalletNative?.setAuthFlowActive?.(false);\\n" + anchor, 1)
 s = s.replace("window.__walletRequireReauth=false;", "")
 s = s.replace("window.walletRequireForegroundSignIn=async()=>{window.__walletRequireReauth=true;try{if(client)await client.auth.signOut()}finally{showAuth();say('auth-message','The app was minimized. Please sign in again to continue.')}};", "")
 
@@ -179,6 +180,8 @@ class MainActivity : AppCompatActivity() {
     @Volatile private var pendingReauth = false
     private var pageLoaded = false
     private var filePickerActive = false
+    // Keep the authentication screens alive while the user checks Gmail for an OTP.
+    private var authFlowActive = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -235,7 +238,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        if (!filePickerActive && pageLoaded) {
+        if (!filePickerActive && !authFlowActive && pageLoaded) {
             pendingReauth = true
             prefs.edit().putBoolean("pending_reauth", true).apply()
         }
@@ -255,6 +258,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     inner class WalletBridge {
+        @JavascriptInterface
+        fun setAuthFlowActive(active: Boolean) {
+            authFlowActive = active
+        }
+
         @JavascriptInterface
         fun consumePendingReauth(): Boolean {
             val required = pendingReauth || prefs.getBoolean("pending_reauth", false)
