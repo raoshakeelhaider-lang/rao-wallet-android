@@ -260,6 +260,15 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/ndk
           echo "=== FREE RUNNER DISK SPACE AFTER CLEANUP ==="
           df -h "$RUNNER_TEMP"
+          echo "=== ENABLE KVM ACCESS FOR THE GITHUB RUNNER ==="
+          if [ -e /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm
+            ls -l /dev/kvm
+            id
+          else
+            echo "KVM device is unavailable on this runner; emulator verification cannot use x86_64 acceleration."
+            exit 1
+          fi
           sdkmanager --install "platform-tools" "emulator" "system-images;android-33;default;x86_64"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
           mkdir -p "$ANDROID_AVD_HOME"
