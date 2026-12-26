@@ -101,6 +101,33 @@ jobs:
             exit 1
           fi
 
+      - name: Verify authentication lifecycle guards
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          app = Path("wallet_src/android-native/app/src/main/assets/www/app.js").read_text(encoding="utf-8")
+          main = Path("wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt").read_text(encoding="utf-8")
+          checks = {
+              "auth screen explicitly remains active": "function showAuth(){window.WalletNative?.setAuthFlowActive?.(true);" in app,
+              "wallet screen alone clears auth mode": "function showWallet(user){window.WalletNative?.setAuthFlowActive?.(false);" in app,
+              "login submit protects auth flow": "$('login-form').addEventListener('submit',async e=>{\\n e.preventDefault();window.WalletNative?.setAuthFlowActive?.(true);" in app,
+              "signup submit protects auth flow": "$('signup-form').addEventListener('submit',async e=>{\\n e.preventDefault();window.WalletNative?.setAuthFlowActive?.(true);" in app,
+              "OTP submit protects auth flow": "$('otp-form').addEventListener('submit',async e=>{window.WalletNative?.setAuthFlowActive?.(true);" in app,
+              "auth lifecycle state is thread-visible": "@Volatile private var authFlowActive = true" in main,
+              "minimize only requests reauth after login": "if (!filePickerActive && !authFlowActive && pageLoaded)" in main,
+              "Back remains on auth screen": "if (authFlowActive) return" in main,
+              "foreground reauth is applied": "walletRequireForegroundSignIn && window.walletRequireForegroundSignIn();" in main,
+          }
+          for label, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + label)
+          failed = [label for label, passed in checks.items() if not passed]
+          if failed:
+              raise SystemExit("Authentication lifecycle regression: " + "; ".join(failed))
+          if app.count("setAuthFlowActive?.(false)") != 1:
+              raise SystemExit("Auth state is cleared outside the single authenticated-screen entry point.")
+          print("AUTHENTICATION LIFECYCLE REGRESSION PASSED")
+          PY
+
       - name: Capture Android package configuration for diagnosis
         run: |
           set -euo pipefail
