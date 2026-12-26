@@ -68,7 +68,13 @@ reauth = """window.walletRequireForegroundSignIn=async()=>{if(window.__walletRea
 if s.count(anchor) != 1:
     raise SystemExit("Wallet sign-in insertion point not found")
 s = s.replace(anchor, reauth + anchor, 1)
-s = s.replace(anchor, "window.WalletNative?.setAuthFlowActive?.(false);\n" + anchor, 1)
+# The auth page must remain an active auth flow until authentication succeeds.
+s = once(s, "function showAuth(){",
+         "function showAuth(){window.WalletNative?.setAuthFlowActive?.(true);",
+         "auth screen lifecycle state")
+s = once(s, anchor,
+         anchor + "window.WalletNative?.setAuthFlowActive?.(false);",
+         "authenticated wallet lifecycle state")
 s = s.replace("window.__walletRequireReauth=false;", "")
 s = s.replace("window.walletRequireForegroundSignIn=async()=>{window.__walletRequireReauth=true;try{if(client)await client.auth.signOut()}finally{showAuth();say('auth-message','The app was minimized. Please sign in again to continue.')}};", "")
 
@@ -182,7 +188,7 @@ class MainActivity : AppCompatActivity() {
     private var pageLoaded = false
     private var filePickerActive = false
     // Keep the authentication screens alive while the user checks Gmail for an OTP.
-    private var authFlowActive = true
+    @Volatile private var authFlowActive = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
