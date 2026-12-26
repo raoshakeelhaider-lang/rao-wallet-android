@@ -281,10 +281,10 @@ jobs:
           echo "=== APK SIGNATURE VERIFICATION ==="
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           python3 - "$APK" <<'PY'
-          import sys, zipfile, re
+          import sys, zipfile
           apk = sys.argv[1]
           with zipfile.ZipFile(apk) as z:
-              dex = [x for x in z.infolist() if re.fullmatch(r"classes(?:[0-9]+)?\\.dex", x.filename)]
+              dex = [x for x in z.infolist() if x.filename == "classes.dex" or (x.filename.startswith("classes") and x.filename.endswith(".dex") and x.filename[7:-4].isdigit())]
               if not dex:
                   raise SystemExit("APK contains no DEX bytecode.")
               compressed = [x.filename for x in dex if x.compress_type != zipfile.ZIP_STORED]
