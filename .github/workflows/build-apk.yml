@@ -280,6 +280,19 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -v -c 4 "$APK"
           echo "=== APK SIGNATURE VERIFICATION ==="
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          python3 - "$APK" <<'PY'
+          import sys, zipfile, re
+          apk = sys.argv[1]
+          with zipfile.ZipFile(apk) as z:
+              dex = [x for x in z.infolist() if re.fullmatch(r"classes(?:[0-9]+)?\\.dex", x.filename)]
+              if not dex:
+                  raise SystemExit("APK contains no DEX bytecode.")
+              compressed = [x.filename for x in dex if x.compress_type != zipfile.ZIP_STORED]
+              if compressed:
+                  raise SystemExit("DEX files must be stored uncompressed: " + ", ".join(compressed))
+              for x in dex:
+                  print(f"DEX packaging PASS: {x.filename} ({x.file_size} bytes, uncompressed)")
+          PY
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > wallet_src/android-package-diagnostics/built-apk-manifest.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > wallet_src/android-package-diagnostics/built-apk-badging.txt
           cp "$APK" wallet_src/android-package-diagnostics/app-release.apk
