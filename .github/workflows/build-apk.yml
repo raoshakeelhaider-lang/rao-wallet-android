@@ -252,6 +252,28 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > wallet_src/android-package-diagnostics/built-apk-badging.txt
           cp "$APK" wallet_src/android-package-diagnostics/app-release.apk
 
+      - name: Install and launch APK on Android 13 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="wallet_src/android-native/app/build/outputs/apk/release/app-release.apk"
+            test -s "$APK"
+            echo "=== ANDROID 13 PACKAGE INSTALL TEST ==="
+            timeout 180 adb install -r "$APK"
+            echo "=== PACKAGE MANAGER CONFIRMATION ==="
+            adb shell pm path com.raosignature.wallet
+            adb shell dumpsys package com.raosignature.wallet | grep -E "versionCode=|versionName="
+            echo "=== LAUNCH TEST ==="
+            adb shell am force-stop com.raosignature.wallet
+            adb shell monkey -p com.raosignature.wallet -c android.intent.category.LAUNCHER 1
+            sleep 15
+            adb shell dumpsys activity activities | grep -F "com.raosignature.wallet"
+            echo "ANDROID 13 INSTALL AND LAUNCH TEST PASSED"
       - name: Upload Android package diagnostics
         uses: actions/upload-artifact@v4
         with:
