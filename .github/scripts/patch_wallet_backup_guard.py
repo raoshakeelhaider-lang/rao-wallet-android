@@ -29,7 +29,7 @@ backup_end = s.find('async function restoreWalletBackup(file){', backup_start)
 if backup_start < 0 or backup_end < 0:
     raise SystemExit('Complete backup function boundaries not found')
 backup_fn = s[backup_start:backup_end]
-download_match = re.search(r"downloadBlob\\s*\\(\\s*blob\\s*,[^;]*\\)\\s*;", backup_fn)
+download_match = re.search(r"downloadBlob\s*\(\s*blob\s*,[^;]*\)\s*;", backup_fn)
 if not download_match:
     raise SystemExit('ZIP download call inside complete backup function not found')
 insert_at = backup_start + download_match.end()
