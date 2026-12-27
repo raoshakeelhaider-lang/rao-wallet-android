@@ -90,8 +90,16 @@ backup = r'''async function createWalletBackup(){
     const entries=(data||[]).filter(x=>x.id&&x.name&&!x.name.startsWith('.'));
     for(const item of entries){
      const path=prefix+'/'+item.name;
-     const {data:blob,error:downloadError}=await client.storage.from('wallet-files').download(path);
-     if(downloadError)throw new Error('Could not export '+item.name+': '+downloadError.message);
+     let blob=null,downloadError=null;
+     // Storage listings can briefly contain stale entries. Retry the exact
+     // object path before failing the export; never silently omit a real file.
+     for(let attempt=0;attempt<3;attempt++){
+      const result=await client.storage.from('wallet-files').download(path);
+      blob=result.data;downloadError=result.error;
+      if(!downloadError&&blob)break;
+      if(attempt<2)await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+     }
+     if(downloadError||!blob)throw new Error('Backup stopped: file is listed but its stored object cannot be downloaded ('+path+'). '+(downloadError?.message||'Empty file response')+'. No complete ZIP was created; do not delete this account.');
      zip.file('storage/'+archiveFolder+'/'+item.name,blob);
      folderCount++;filesCount++;totalBytes+=Number(item.metadata?.size||blob?.size||0);
     }
