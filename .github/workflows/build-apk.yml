@@ -89,7 +89,7 @@ jobs:
           grep -F "wallet-account-recovery" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "WALLET_DELETE_BACKUP_GUARD_V1" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "walletBackupDownloadCompleted" wallet_src/android-native/app/src/main/assets/www/app.js
-          grep -F "window.walletBackupDownloadCompleted=true" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "window.walletBackupDownloadInitiated=true" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "window.walletBackupDownloadCompleted=false" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "delete-account-backup-confirm" wallet_src/android-native/app/src/main/assets/www/index.html
           grep -F "WalletNative?.consumePendingReauth?.()" wallet_src/android-native/app/src/main/assets/www/app.js
