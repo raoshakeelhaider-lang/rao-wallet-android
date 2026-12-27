@@ -19,7 +19,10 @@ check("const threadId=crypto.randomUUID()" in APP and "from('wallet_support_mess
 backup=APP[APP.index('async function createWalletBackup()'):APP.index('async function restoreWalletBackup(file)')]
 check(all(x in backup for x in ["['photos','Photos']","['videos','Videos']","['documents','Documents']","['audio','Audio']","['profile','Profile']","['trash/photos'","['trash/videos'","['trash/documents'","['trash/audio'"]), 'Complete backup covers all folders and Recycle Bin')
 check('for(let attempt=0;attempt<3;attempt++)' in backup and 'No complete ZIP was created; do not delete this account.' in backup, 'Missing Storage objects fail safely after retries')
-check('walletBackupDownloadCompleted' in APP and 'delete-account-backup-confirm' in APP, 'Deletion is gated by successful backup and confirmation')
+check('walletBackupDownloadCompleted' in APP and 'delete-account-backup-confirm' in APP, 'Deletion is gated by saved backup and user confirmation')
+check("window.walletBackupDownloadInitiated=true" in APP, 'Browser backup download is recorded as initiated, not automatically saved')
+check("backupConfirm?.addEventListener('change'" in APP and "!!backupConfirm.checked&&!!window.walletBackupDownloadInitiated" in APP, 'Browser backup requires an explicit post-download confirmation')
+check("if(filename==='rao-personal-wallet-complete-data.zip')window.walletBackupDownloadCompleted=true" in APP, 'Native backup is marked complete only after native save succeeds')
 
 sys.path.insert(0,str(ROOT/'qa-tests'))
 from harness import serve,new_page
@@ -28,7 +31,6 @@ PORT=9843
 server=serve(str(ROOT),PORT)
 with sync_playwright() as p:
     browser=p.chromium.launch()
-    # User Help Center entry opens its in-app message panel.
     user=new_page(browser,PORT,(360,740),'userA')
     user.locator('#profile-open').click()
     user.wait_for_selector('#settings-page:not(.hidden)',timeout=5000)
@@ -41,9 +43,13 @@ with sync_playwright() as p:
     user.locator('#wallet-backup-btn').click()
     user.wait_for_timeout(2500)
     check('Complete export ready' in user.locator('#backup-message').inner_text(),'Complete ZIP export completes with the mock profile, contacts and Storage files')
+    check(user.evaluate("window.walletBackupDownloadInitiated===true && window.walletBackupDownloadCompleted===false"),'Browser download initiation alone does not satisfy the deletion guard')
+    user.evaluate("const c=document.querySelector('#delete-account-backup-confirm');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))")
+    check(user.evaluate("window.walletBackupDownloadCompleted===true"),'Explicit confirmation after browser download satisfies the backup guard')
+    user.evaluate("const c=document.querySelector('#delete-account-backup-confirm');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}))")
+    check(user.evaluate("window.walletBackupDownloadCompleted===false"),'Unchecking backup confirmation re-blocks account deletion')
     user.context.close()
 
-    # Administrator Support Inbox opens from the fixed Admin dashboard.
     admin=new_page(browser,PORT,(360,740),'admin')
     if admin.locator('#admin-shortcut:visible').count(): admin.locator('#admin-shortcut').click()
     else: admin.locator('#admin-nav-item').click()
