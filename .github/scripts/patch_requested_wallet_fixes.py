@@ -1008,5 +1008,43 @@ css += r"""
 }
 """
 
+
+# Admin and Settings are independently scrollable pages. Keep category navigation
+# at the top-level list, while the opened detail panel owns its vertical scroll.
+css += r"""
+@media (max-width:760px) {
+  #wallet-view > #admin-page:not(.hidden),
+  #wallet-view > #settings-page:not(.hidden) {
+    display:block!important; position:absolute!important; inset:0!important;
+    width:100%!important; height:100%!important; min-height:0!important;
+    max-height:100%!important; overflow-x:hidden!important; overflow-y:auto!important;
+    overscroll-behavior:contain!important; -webkit-overflow-scrolling:touch!important;
+    padding:12px 10px calc(100px + env(safe-area-inset-bottom,0px))!important;
+    box-sizing:border-box!important;
+  }
+  #admin-page .admin-category-panels:not(.hidden),
+  #settings-page .settings-category-panels:not(.hidden) {
+    display:block!important; height:auto!important; min-height:0!important;
+    max-height:none!important; overflow:visible!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden),
+  #settings-page .settings-category-panel:not(.hidden) {
+    display:block!important; height:auto!important; min-height:0!important;
+    max-height:none!important; overflow:visible!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) > .content-card,
+  #settings-page .settings-category-panel:not(.hidden) {
+    height:auto!important; min-height:0!important; max-height:none!important;
+    overflow:visible!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) #admin-users,
+  #admin-page .admin-category-panel:not(.hidden) .admin-pagination,
+  #admin-page .admin-category-panel:not(.hidden) .wallet-support-entry,
+  #settings-page .settings-category-panel:not(.hidden) .wallet-support-entry {
+    flex-shrink:0!important;
+  }
+}
+"""
+
 css_path.write_text(css, encoding="utf-8")
 print("Applied requested folder, Home, Admin/Settings, account-delete and complete-export fixes.")
