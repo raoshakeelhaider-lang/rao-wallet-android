@@ -178,5 +178,20 @@ css += r"""
   }
 }
 """
+
+css += r"""
+/* Compact Settings landing list for short Android screens with Help Center included. */
+@media (max-width:600px) and (max-height:600px) {
+  #settings-page:not(.settings-detail-open) > .back-link {font-size:8px!important;line-height:1!important;padding:2px 0!important;margin:0!important}
+  #settings-page:not(.settings-detail-open) > .page-heading {font-size:17px!important;line-height:1.1!important;margin:2px 0!important}
+  #settings-page:not(.settings-detail-open) > .content-card {padding:5px!important}
+  #settings-page:not(.settings-detail-open) .settings-category-list {gap:4px!important;padding:0!important}
+  #settings-page:not(.settings-detail-open) .settings-category {min-height:36px!important;padding:5px 8px!important;gap:6px!important}
+  #settings-page:not(.settings-detail-open) .settings-category-icon {width:24px!important;height:24px!important;font-size:13px!important}
+  #settings-page:not(.settings-detail-open) .settings-category b {font-size:9px!important;line-height:1.1!important}
+  #settings-page:not(.settings-detail-open) .settings-category small {font-size:7px!important;margin-top:1px!important;line-height:1.1!important}
+  #settings-page:not(.settings-detail-open) .settings-category-arrow {font-size:17px!important}
+}
+"""
 app_path.write_text(app,encoding='utf-8');css_path.write_text(css,encoding='utf-8')
 print('Applied isolated Settings/Admin single-screen navigation overrides.')
