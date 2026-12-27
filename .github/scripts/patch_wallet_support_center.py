@@ -39,10 +39,9 @@ s += r"""
  const mo=new MutationObserver(entries);mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});setInterval(entries,1500);window.walletOpenSupportCenter=open;
 })();
 """
-
+s += r"""
 /* Connect file reports to the same two-way support inbox so the administrator
    can reply and the reporting user can read the response in Help Center. */
-s += r"""
 async function reportFile(path,category){
  const reason=await walletActionDialog({title:'Report this file',message:'Briefly explain why this file should be reviewed. You can receive the administrator reply in Help Center.',placeholder:'Reason for report (up to 500 characters)',confirmLabel:'Submit report',requireText:true});
  if(!reason)return;
