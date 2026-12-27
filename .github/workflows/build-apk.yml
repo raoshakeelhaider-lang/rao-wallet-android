@@ -199,6 +199,7 @@ jobs:
         run: |
           python3 -m pip install --quiet playwright
           python3 -m playwright install --with-deps chromium
+          python3 .github/scripts/patch_wallet_qa_suite.py wallet_src
           python3 .github/scripts/qa_wallet_smoke.py wallet_src
           python3 .github/scripts/qa_wallet_navigation.py wallet_src
           ONLY_VIEWPORTS=android-360x740,android-320x568 python3 -u wallet_src/qa-tests/suite3.py
