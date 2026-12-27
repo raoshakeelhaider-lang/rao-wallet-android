@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = new Set([
+  "https://delicate-wave-786.karachimy132.workers.dev",
   "https://bright-belekoy-6ebf28.netlify.app",
   "https://coruscating-pegasus-36261f.netlify.app",
   "https://dark-flower-b156.raoa42691.workers.dev",
