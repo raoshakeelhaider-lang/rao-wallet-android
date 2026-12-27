@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import sys
+import re
 
 root = Path(sys.argv[1]).resolve()
 app = root / 'app.js'
@@ -23,11 +24,16 @@ if old not in s:
     raise SystemExit('Deletion confirmation guard anchor not found')
 s = s.replace(old, new, 1)
 
-old_download = "downloadBlob(blob,'rao-personal-wallet-complete-data.zip');"
-new_download = "downloadBlob(blob,'rao-personal-wallet-complete-data.zip');window.walletBackupDownloadCompleted=true;"
-if old_download not in s:
-    raise SystemExit('Complete backup download anchor not found')
-s = s.replace(old_download, new_download, 1)
+backup_start = s.find('async function createWalletBackup(){')
+backup_end = s.find('async function restoreWalletBackup(file){', backup_start)
+if backup_start < 0 or backup_end < 0:
+    raise SystemExit('Complete backup function boundaries not found')
+backup_fn = s[backup_start:backup_end]
+download_match = re.search(r"downloadBlob\\s*\\(\\s*blob\\s*,[^;]*\\)\\s*;", backup_fn)
+if not download_match:
+    raise SystemExit('ZIP download call inside complete backup function not found')
+insert_at = backup_start + download_match.end()
+s = s[:insert_at] + "window.walletBackupDownloadCompleted=true;" + s[insert_at:]
 
 old_reset = "btn.disabled=true;\n const old=btn.textContent;"
 new_reset = "btn.disabled=true;window.walletBackupDownloadCompleted=false;\n const old=btn.textContent;"
