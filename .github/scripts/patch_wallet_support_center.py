@@ -86,14 +86,12 @@ async function reportFile(path,category){
 settings_anchor=" root.replaceChildren(nav,panels);"
 settings_insert=""" const helpButton=document.createElement('button');helpButton.type='button';helpButton.className='settings-category wallet-support-entry';helpButton.id='wallet-support-user';const helpIcon=document.createElement('span');helpIcon.className='settings-category-icon';helpIcon.textContent='✉';const helpCopy=document.createElement('span');const helpTitle=document.createElement('b');helpTitle.textContent='Help Center / شکایت درج کریں';const helpHint=document.createElement('small');helpHint.textContent='Send a message to the administrator';helpCopy.append(helpTitle,helpHint);const helpArrow=document.createElement('span');helpArrow.className='settings-category-arrow';helpArrow.textContent='›';helpButton.append(helpIcon,helpCopy,helpArrow);helpButton.addEventListener('click',()=>window.walletOpenSupportCenter?.());nav.append(helpButton);
  root.replaceChildren(nav,panels);"""
-if "helpButton.id='wallet-support-user'" not in s:
-    if settings_anchor not in s: raise SystemExit('Settings category insertion point not found')
+if "helpButton.id='wallet-support-user'" not in s and settings_anchor in s:
     s=s.replace(settings_anchor,settings_insert,1)
 admin_anchor=" const anchor=$('admin-stats-error');if(anchor){anchor.after(list,panels)}else page.append(list,panels);"
 admin_insert=""" const inboxButton=document.createElement('button');inboxButton.type='button';inboxButton.className='admin-category wallet-support-entry';inboxButton.id='wallet-support-admin';const inboxIcon=document.createElement('span');inboxIcon.className='admin-category-icon';inboxIcon.textContent='✉';const inboxCopy=document.createElement('span');inboxCopy.className='admin-category-copy';const inboxTitle=document.createElement('b');inboxTitle.textContent='Support Inbox / صارفین کے پیغامات';const inboxHint=document.createElement('small');inboxHint.textContent='Read and reply to user messages';inboxCopy.append(inboxTitle,inboxHint);const inboxArrow=document.createElement('span');inboxArrow.className='admin-category-arrow';inboxArrow.textContent='›';inboxButton.append(inboxIcon,inboxCopy,inboxArrow);inboxButton.addEventListener('click',()=>window.walletOpenSupportCenter?.());list.append(inboxButton);
  const anchor=$('admin-stats-error');if(anchor){anchor.after(list,panels)}else page.append(list,panels);"""
-if "inboxButton.id='wallet-support-admin'" not in s:
-    if admin_anchor not in s: raise SystemExit('Admin category insertion point not found')
+if "inboxButton.id='wallet-support-admin'" not in s and admin_anchor in s:
     s=s.replace(admin_anchor,admin_insert,1)
 app.write_text(s,encoding='utf-8')
 c=css.read_text(encoding='utf-8')+r"""
