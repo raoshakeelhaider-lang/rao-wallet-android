@@ -98,8 +98,8 @@ if "inboxButton.id='wallet-support-admin'" not in s:
 app.write_text(s,encoding='utf-8')
 c=css.read_text(encoding='utf-8')+r"""
 .wallet-support-entry{display:block;width:calc(100% - 20px);margin:8px 10px;padding:12px;border:1px solid #d8b45b;border-radius:12px;background:#102544;color:#f4e8c8;font-weight:700}
-.admin-category-list .wallet-support-entry{width:100%;min-height:48px;margin:0;padding:8px 11px;box-sizing:border-box;text-align:left}
-.settings-category-list .wallet-support-entry{width:100%;min-height:48px;margin:0;box-sizing:border-box;text-align:left}
+.admin-category-list .wallet-support-entry{display:flex;align-items:center;width:100%;min-height:48px;margin:0;padding:8px 11px;box-sizing:border-box;text-align:left}
+.settings-category-list .wallet-support-entry{display:flex;align-items:center;width:100%;min-height:48px;margin:0;box-sizing:border-box;text-align:left}
 .wallet-support-shade{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:10px;background:#020817dd}
 .wallet-support-panel{display:flex;flex-direction:column;width:min(100%,650px);height:min(90dvh,760px);background:#0c1c34;color:#f4e8c8;border:1px solid #d8b45b;border-radius:16px;overflow:hidden}
 .wallet-support-panel>header{display:flex;justify-content:space-between;padding:14px;border-bottom:1px solid #d8b45b55;font-weight:700}
