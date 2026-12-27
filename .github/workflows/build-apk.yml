@@ -36,6 +36,7 @@ jobs:
           grep -F "wallet_account_recovery" wallet_src/supabase/functions/wallet-admin-users/index.ts
           test -s wallet_src/supabase/migrations/20261227151500_allow_quota_reserved_recycle_bin_restore.sql
           test -s wallet_src/supabase/migrations/20261227153000_grant_authenticated_wallet_admin_predicate.sql
+          test -s wallet_src/supabase/migrations/20261227154500_use_jwt_for_wallet_admin_predicate.sql
 
       - name: Apply wallet fixes and package the website inside Android
         run: |
