@@ -11,7 +11,7 @@ s += r"""
 (()=>{
  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
  let shade=null,thread=null;
- const admin=()=>currentUser?.app_metadata?.role==='admin'||currentUser?.user_metadata?.role==='admin';
+ const admin=()=>currentUser?.app_metadata?.role==='admin';
  function button(page,id,label){if(!page||page.classList.contains('hidden')||document.getElementById(id))return;const b=el('button','wallet-support-entry',label);b.id=id;b.onclick=open;page.append(b)}
  function entries(){if(!client||!currentUser)return;button(document.getElementById('settings-page'),'wallet-support-user','Help Center / شکایت درج کریں');if(admin())button(document.getElementById('admin-page'),'wallet-support-admin','Support Inbox / صارفین کے پیغامات')}
  function note(t,bad){const n=shade?.querySelector('.wallet-support-note');if(n){n.textContent=t;n.classList.toggle('bad',!!bad)}}
