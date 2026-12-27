@@ -25,7 +25,7 @@ async function restoreWalletBackup(file){
   const manifest=JSON.parse(await manifestEntry.async('string'));
   if(!String(manifest.format||'').includes('My Personal Wallet'))throw new Error('Unsupported backup format.');
   const uid=currentUser.id;
-  let contactsAdded=0,filesRestored=0,filesSkipped=0,activityAdded=0;
+  let contactsAdded=0,filesRestored=0,filesSkipped=0,activityAdded=0,reportsAdded=0;
   const contactEntry=zip.file('account/contacts.json')||zip.file('contacts.json');
   if(contactEntry){
    const contacts=JSON.parse(await contactEntry.async('string'));
@@ -36,9 +36,11 @@ async function restoreWalletBackup(file){
    const rows=contacts.filter(c=>c.contact_name).map(c=>({user_id:uid,contact_name:String(c.contact_name).slice(0,120),phone:String(c.phone||'').slice(0,32)})).filter(c=>{const k=c.contact_name.trim().toLowerCase()+'|'+c.phone;if(keys.has(k))return false;keys.add(k);return true});
    for(let i=0;i<rows.length;i+=100){const {error}=await client.from('contacts').insert(rows.slice(i,i+100));if(error)throw new Error('Contacts restore failed: '+error.message);contactsAdded+=Math.min(100,rows.length-i)}
   }
+  let sourceUid=uid;
   const profileEntry=zip.file('account/profile.json');
   if(profileEntry){
    const profile=JSON.parse(await profileEntry.async('string'));
+   if(typeof profile.user_id==='string'&&profile.user_id)sourceUid=profile.user_id;
    const metadata=profile.account_metadata||{},updates={...(currentUser.user_metadata||{})};
    if(metadata.display_name)updates.display_name=String(metadata.display_name).slice(0,120);
    if(metadata.mobile_number)updates.mobile_number=String(metadata.mobile_number).slice(0,32);
@@ -91,9 +93,27 @@ async function restoreWalletBackup(file){
     for(let i=0;i<rows.length;i+=100){const {error}=await client.from('wallet_activity_log').insert(rows.slice(i,i+100));if(error)break;activityAdded+=Math.min(100,rows.length-i)}
    }
   }
+  const reportsEntry=zip.file('account/my-reports.json');
+  if(reportsEntry){
+   const reports=JSON.parse(await reportsEntry.async('string'));
+   if(Array.isArray(reports)&&reports.length){
+    const {data:existingReports,error:existingReportsError}=await client.from('wallet_reports').select('object_path,category,reason').eq('reporter_id',uid);
+    if(existingReportsError)throw new Error('Could not check existing reports: '+existingReportsError.message);
+    const reportKeys=new Set((existingReports||[]).map(r=>String(r.object_path||'')+'|'+String(r.category||'')+'|'+String(r.reason||'')));
+    const rows=reports.map(r=>{
+     const oldPath=String(r.object_path||'');
+     const objectPath=oldPath.startsWith(sourceUid+'/')?uid+oldPath.slice(sourceUid.length):(oldPath.startsWith(uid+'/')?oldPath:'');
+     return {reporter_id:uid,object_path:objectPath,category:String(r.category||''),reason:String(r.reason||'').slice(0,500),status:['open','dismissed','removed'].includes(r.status)?r.status:'open',created_at:r.created_at||new Date().toISOString()};
+    }).filter(r=>{
+     if(!r.object_path||!['photos','videos','documents','audio'].includes(r.category)||!r.reason.trim())return false;
+     const k=r.object_path+'|'+r.category+'|'+r.reason;if(reportKeys.has(k))return false;reportKeys.add(k);return true;
+    });
+    for(let i=0;i<rows.length;i+=100){const {error}=await client.from('wallet_reports').insert(rows.slice(i,i+100));if(error)throw new Error('Reports restore failed: '+error.message);reportsAdded+=Math.min(100,rows.length-i)}
+   }
+  }
   await refreshStorage();
-  logWalletActivity('backup_restored',{files:filesRestored,contacts:contactsAdded});
-  say('backup-message','Restore complete: '+filesRestored+' files, '+contactsAdded+' contacts, '+filesSkipped+' skipped, '+activityAdded+' activity records imported. Existing files were kept.');
+  logWalletActivity('backup_restored',{files:filesRestored,contacts:contactsAdded,reports:reportsAdded});
+  say('backup-message','Restore complete: '+filesRestored+' files, '+contactsAdded+' contacts, '+reportsAdded+' reports, '+filesSkipped+' skipped, '+activityAdded+' activity records imported. Existing files were kept.');
  }catch(e){say('backup-message','Restore failed: '+(e.message||'Invalid or incomplete backup ZIP'))}
 }
 '''
