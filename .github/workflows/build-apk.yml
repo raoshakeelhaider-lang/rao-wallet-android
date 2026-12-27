@@ -31,6 +31,11 @@ jobs:
           mkdir -p wallet_src/supabase/functions wallet_src/supabase/migrations
           if [ -d supabase/functions ]; then cp -a supabase/functions/. wallet_src/supabase/functions/; fi
           if [ -d supabase/migrations ]; then cp -a supabase/migrations/. wallet_src/supabase/migrations/; fi
+          test -s wallet_src/supabase/functions/wallet-account-recovery/index.ts
+          grep -F \"wallet_support_messages\" wallet_src/supabase/functions/wallet-delete-account/index.ts
+          grep -F \"wallet_account_recovery\" wallet_src/supabase/functions/wallet-admin-users/index.ts
+          test -s wallet_src/supabase/migrations/20261227151500_allow_quota_reserved_recycle_bin_restore.sql
+          test -s wallet_src/supabase/migrations/20261227153000_grant_authenticated_wallet_admin_predicate.sql
 
       - name: Apply wallet fixes and package the website inside Android
         run: |
