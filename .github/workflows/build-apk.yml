@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main, feature/in-app-support-system]
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
