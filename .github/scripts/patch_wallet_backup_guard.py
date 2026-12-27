@@ -35,11 +35,7 @@ if not download_match:
 insert_at = backup_start + download_match.end()
 s = s[:insert_at] + "window.walletBackupDownloadCompleted=true;" + s[insert_at:]
 
-old_reset = "btn.disabled=true;\n const old=btn.textContent;"
-new_reset = "btn.disabled=true;window.walletBackupDownloadCompleted=false;\n const old=btn.textContent;"
-if old_reset not in s:
-    raise SystemExit('Backup start anchor not found')
-s = s.replace(old_reset, new_reset, 1)
+s = s[:backup_start + len('async function createWalletBackup(){')] + "window.walletBackupDownloadCompleted=false;" + s[backup_start + len('async function createWalletBackup(){'):]
 
 if 'delete-account-backup-confirm' not in h:
     anchor = '<label class="confirm-delete-label"><input id="delete-account-confirm"'
