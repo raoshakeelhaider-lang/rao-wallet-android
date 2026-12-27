@@ -38,6 +38,7 @@ jobs:
           python3 .github/scripts/patch_wallet_user_report.py wallet_src
           python3 .github/scripts/patch_wallet_support_center.py wallet_src
           python3 .github/scripts/patch_wallet_backup_performance.py wallet_src
+          python3 .github/scripts/patch_wallet_backup_guard.py wallet_src
           python3 .github/scripts/patch_wallet_account_recovery.py wallet_src
           python3 .github/scripts/patch_requested_wallet_fixes.py wallet_src
           python3 .github/scripts/patch_wallet_navigation.py wallet_src
