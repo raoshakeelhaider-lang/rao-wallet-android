@@ -37,11 +37,13 @@ if old not in helper:
     raise SystemExit('Browser download initiation anchor not found')
 helper = helper.replace(old, new, 1)
 
-old = "if(!window.WalletNative.finishBlobSave())throw new Error('Android could not finish saving the export.');"
-new = old + "if(filename==='rao-personal-wallet-complete-data.zip')window.walletBackupDownloadCompleted=true;"
-if old not in helper:
-    raise SystemExit('Large native save completion anchor not found')
-helper = helper.replace(old, new, 1)
+# Native save completion is only added when the large-file API exists in this source variant.
+finish_start = helper.find('if(!window.WalletNative.finishBlobSave())')
+if finish_start >= 0:
+    finish_end = helper.find(';', finish_start)
+    if finish_end < 0:
+        raise SystemExit('Native finishBlobSave statement is malformed')
+    helper = helper[:finish_end+1] + "if(filename==='rao-personal-wallet-complete-data.zip')window.walletBackupDownloadCompleted=true;" + helper[finish_end+1:]
 
 old = "if(!saved)fallback();"
 new = "if(!saved)fallback();else if(filename==='rao-personal-wallet-complete-data.zip')window.walletBackupDownloadCompleted=true;"
@@ -70,4 +72,4 @@ if 'delete-account-backup-confirm' not in h:
 
 app.write_text(s, encoding='utf-8')
 html.write_text(h, encoding='utf-8')
-print('Backup-before-delete guard V2 applied: browser downloads require an explicit post-download user confirmation; native saves require a successful native save result.')
+print('Backup-before-delete guard V2 applied: browser downloads require explicit post-download user confirmation; native saves require a successful native save result.')
