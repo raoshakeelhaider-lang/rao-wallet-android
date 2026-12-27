@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import sys
-import re
 
 root = Path(sys.argv[1]).resolve()
 app = root / 'app.js'
@@ -26,16 +25,34 @@ s = s.replace(old, new, 1)
 
 backup_start = s.find('async function createWalletBackup(){')
 backup_end = s.find('async function restoreWalletBackup(file){', backup_start)
-if backup_start < 0 or backup_end < 0:
-    raise SystemExit('Complete backup function boundaries not found')
-backup_fn = s[backup_start:backup_end]
-download_match = re.search(r"downloadBlob\s*\(\s*blob\s*,[^;]*\)\s*;", backup_fn)
-if not download_match:
-    raise SystemExit('ZIP download call inside complete backup function not found')
-insert_at = backup_start + download_match.end()
-s = s[:insert_at] + "window.walletBackupDownloadCompleted=true;" + s[insert_at:]
+helper_start = s.find('function downloadBlob(blob,filename){')
+helper_end = s.find('function csvCell(', helper_start)
+if backup_start < 0 or backup_end < 0 or helper_start < 0 or helper_end < 0:
+    raise SystemExit('Backup or download helper boundaries not found')
 
-s = s[:backup_start + len('async function createWalletBackup(){')] + "window.walletBackupDownloadCompleted=false;" + s[backup_start + len('async function createWalletBackup(){'):]
+helper = s[helper_start:helper_end]
+anchors = [
+    ("a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)",
+     "a.click();if(filename==='rao-personal-wallet-complete-data.zip')window.walletBackupDownloadCompleted=true;a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)"),
+    ("if(!window.WalletNative.finishBlobSave())throw new Error('Android could not finish saving the export.');",
+     "if(!window.WalletNative.finishBlobSave())throw new Error('Android could not finish saving the export.');if(filename==='rao-personal-wallet-complete-data.zip')window.walletBackupDownloadCompleted=true;"),
+    ("if(!saved)fallback()",
+     "if(!saved)fallback();else if(filename==='rao-personal-wallet-complete-data.zip')window.walletBackupDownloadCompleted=true;"),
+]
+for old, new in anchors:
+    if old not in helper:
+        raise SystemExit('Download completion hook anchor not found: ' + old)
+    helper = helper.replace(old, new, 1)
+s = s[:helper_start] + helper + s[helper_end:]
+
+# Reset at the start of every complete backup attempt; success is set only by the save helper.
+backup_start = s.find('async function createWalletBackup(){')
+decl = 'async function createWalletBackup(){'
+if backup_start < 0:
+    raise SystemExit('Complete backup function not found')
+pos = backup_start + len(decl)
+if 'window.walletBackupDownloadCompleted=false;' not in s[pos:pos+100]:
+    s = s[:pos] + 'window.walletBackupDownloadCompleted=false;' + s[pos:]
 
 if 'delete-account-backup-confirm' not in h:
     anchor = '<label class="confirm-delete-label"><input id="delete-account-confirm"'
