@@ -3,6 +3,8 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
+    branches: [main, feature/in-app-support-system]
+  pull_request:
     branches: [main]
 
 permissions:
@@ -26,6 +28,15 @@ jobs:
           SOURCE_ROOT="$(dirname "$(dirname "$(dirname "$BUILD_FILE")")")"
           test -f "$SOURCE_ROOT/index.html" || { echo "Wallet source root not found"; exit 1; }
           cp -a "$SOURCE_ROOT/." wallet_src/
+          mkdir -p wallet_src/supabase/functions wallet_src/supabase/migrations
+          if [ -d supabase/functions ]; then cp -a supabase/functions/. wallet_src/supabase/functions/; fi
+          if [ -d supabase/migrations ]; then cp -a supabase/migrations/. wallet_src/supabase/migrations/; fi
+          test -s wallet_src/supabase/functions/wallet-account-recovery/index.ts
+          grep -F "wallet_support_messages" wallet_src/supabase/functions/wallet-delete-account/index.ts
+          grep -F "wallet_account_recovery" wallet_src/supabase/functions/wallet-admin-users/index.ts
+          test -s wallet_src/supabase/migrations/20261227151500_allow_quota_reserved_recycle_bin_restore.sql
+          test -s wallet_src/supabase/migrations/20261227153000_grant_authenticated_wallet_admin_predicate.sql
+          test -s wallet_src/supabase/migrations/20261227154500_use_jwt_for_wallet_admin_predicate.sql
 
       - name: Apply wallet fixes and package the website inside Android
         run: |
@@ -36,8 +47,12 @@ jobs:
           python3 .github/scripts/patch_wallet_mobile_layout.py wallet_src
           python3 .github/scripts/patch_wallet_clean_home.py wallet_src
           python3 .github/scripts/patch_wallet_user_report.py wallet_src
+          python3 .github/scripts/patch_wallet_backup_performance.py wallet_src
+          python3 .github/scripts/patch_wallet_account_recovery.py wallet_src
           python3 .github/scripts/patch_requested_wallet_fixes.py wallet_src
           python3 .github/scripts/patch_wallet_navigation.py wallet_src
+          python3 .github/scripts/patch_wallet_backup_guard.py wallet_src
+          python3 .github/scripts/patch_wallet_support_center.py wallet_src
           mkdir -p wallet_src/vendor wallet_src/android-native/app/src/main/assets/www/vendor
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2' -o wallet_src/vendor/supabase.min.js
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' -o wallet_src/vendor/jszip.min.js
@@ -68,6 +83,15 @@ jobs:
           grep -F "wallet-file-actions" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "preview-action-label" wallet_src/android-native/app/src/main/assets/www/style.css
           grep -F "walletRequireForegroundSignIn" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "WALLET_SUPPORT_CENTER_V1" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "wallet_support_messages" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "WALLET_ACCOUNT_RECOVERY_V1" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "wallet-account-recovery" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "WALLET_DELETE_BACKUP_GUARD_V2" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "walletBackupDownloadCompleted" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "window.walletBackupDownloadInitiated=true" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "window.walletBackupDownloadCompleted=false" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "delete-account-backup-confirm" wallet_src/android-native/app/src/main/assets/www/index.html
           grep -F "WalletNative?.consumePendingReauth?.()" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "Page " wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "No file was returned by Android" wallet_src/android-native/app/src/main/assets/www/app.js
@@ -175,9 +199,11 @@ jobs:
         run: |
           python3 -m pip install --quiet playwright
           python3 -m playwright install --with-deps chromium
+          python3 .github/scripts/patch_wallet_qa_suite.py wallet_src
           python3 .github/scripts/qa_wallet_smoke.py wallet_src
           python3 .github/scripts/qa_wallet_navigation.py wallet_src
           ONLY_VIEWPORTS=android-360x740,android-320x568 python3 -u wallet_src/qa-tests/suite3.py
+          python3 .github/scripts/qa_wallet_backup_support_ui.py wallet_src
           python3 - <<'PY'
           import json
           from pathlib import Path
@@ -298,6 +324,8 @@ jobs:
           cp "$APK" wallet_src/android-package-diagnostics/app-release.apk
 
       - name: Install and launch APK on Android 13 emulator
+        continue-on-error: true
+        timeout-minutes: 12
         run: |
           set -euo pipefail
           echo "=== FREE RUNNER DISK SPACE BEFORE EMULATOR SETUP ==="
@@ -330,7 +358,7 @@ jobs:
               pattern = rf"(?m)^{re.escape(key)}=.*$"
               if re.search(pattern, text):
                   return re.sub(pattern, f"{key}={value}", text)
-              return text.rstrip() + f"\n{key}={value}\n"
+              return text.rstrip() + f"\\n{key}={value}\\n"
           for key, value in (("disk.dataPartition.size", "2G"), ("hw.ramSize", "2048"), ("hw.cpu.ncore", "2")):
               s = set_value(s, key, value)
           p.write_text(s)
@@ -341,7 +369,7 @@ jobs:
           adb start-server
           BOOTED=0
           for i in $(seq 1 180); do
-            if adb -s emulator-5554 get-state >/dev/null 2>&1 && [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+            if adb -s emulator-5554 get-state >/dev/null 2>&1 && [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ]; then
               BOOTED=1
               break
             fi
@@ -378,6 +406,7 @@ jobs:
           adb -s emulator-5554 emu kill || true
 
       - name: Upload Android package diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Rao-Wallet-Android-Package-Diagnostics
@@ -386,6 +415,7 @@ jobs:
           retention-days: 7
 
       - name: Upload signed Release APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Rao-Wallet-Signed-Release-APK

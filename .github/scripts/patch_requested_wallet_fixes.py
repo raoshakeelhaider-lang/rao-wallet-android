@@ -90,8 +90,16 @@ backup = r'''async function createWalletBackup(){
     const entries=(data||[]).filter(x=>x.id&&x.name&&!x.name.startsWith('.'));
     for(const item of entries){
      const path=prefix+'/'+item.name;
-     const {data:blob,error:downloadError}=await client.storage.from('wallet-files').download(path);
-     if(downloadError)throw new Error('Could not export '+item.name+': '+downloadError.message);
+     let blob=null,downloadError=null;
+     // Storage listings can briefly contain stale entries. Retry the exact
+     // object path before failing the export; never silently omit a real file.
+     for(let attempt=0;attempt<3;attempt++){
+      const result=await client.storage.from('wallet-files').download(path);
+      blob=result.data;downloadError=result.error;
+      if(!downloadError&&blob)break;
+      if(attempt<2)await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+     }
+     if(downloadError||!blob)throw new Error('Backup stopped: file is listed but its stored object cannot be downloaded ('+path+'). '+(downloadError?.message||'Empty file response')+'. No complete ZIP was created; do not delete this account.');
      zip.file('storage/'+archiveFolder+'/'+item.name,blob);
      folderCount++;filesCount++;totalBytes+=Number(item.metadata?.size||blob?.size||0);
     }
@@ -997,6 +1005,85 @@ css += r"""
   #admin-page .admin-category-panel:not(.hidden) > .content-card,
   #settings-page .settings-category-panel:not(.hidden) {padding:11px!important}
   #admin-page .admin-category-panel:not(.hidden) #admin-users .admin-user-row {padding:10px!important}
+}
+"""
+
+
+# The Admin dashboard itself is a fixed, non-scrolling screen. Only an opened
+# Admin setting/detail panel may scroll. App Settings keeps its own page scroll.
+css += r"""
+@media (max-width:760px) {
+  #wallet-view > #admin-page:not(.hidden) {
+    display:flex!important; position:absolute!important; inset:0!important;
+    flex-direction:column!important; width:100%!important; height:100%!important;
+    min-height:0!important; max-height:100%!important;
+    overflow:hidden!important; overscroll-behavior:none!important;
+    padding:10px 10px calc(78px + env(safe-area-inset-bottom,0px))!important;
+    box-sizing:border-box!important;
+  }
+  #wallet-view > #settings-page:not(.hidden) {
+    display:block!important; position:absolute!important; inset:0!important;
+    width:100%!important; height:100%!important; min-height:0!important;
+    max-height:100%!important; overflow-x:hidden!important; overflow-y:auto!important;
+    overscroll-behavior:contain!important; -webkit-overflow-scrolling:touch!important;
+    padding:12px 10px calc(100px + env(safe-area-inset-bottom,0px))!important;
+    box-sizing:border-box!important;
+  }
+
+  /* Admin dashboard/list: fit in the viewport and never create page scrolling. */
+  #admin-page > * {flex-shrink:0!important;min-width:0!important}
+  #admin-page .admin-category-list {
+    display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important; margin:9px 0 0!important; padding:0!important;
+    flex:0 0 auto!important; max-height:none!important; overflow:hidden!important;
+  }
+  #admin-page .admin-category {
+    min-height:54px!important; padding:8px!important; gap:7px!important;
+  }
+  #admin-page .admin-category-copy b {font-size:11px!important;line-height:1.15!important}
+  #admin-page .admin-category-copy small {font-size:9px!important;line-height:1.15!important}
+
+  /* Category container takes remaining space; only the selected detail scrolls. */
+  #admin-page .admin-category-panels:not(.hidden) {
+    display:block!important; position:relative!important; flex:1 1 0%!important;
+    width:100%!important; min-width:0!important; min-height:0!important;
+    height:0!important; max-height:none!important; overflow:hidden!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) {
+    display:block!important; position:absolute!important; inset:0!important;
+    width:100%!important; min-width:0!important; height:100%!important;
+    min-height:0!important; max-height:100%!important;
+    margin:0!important; padding:0 0 6px!important; overflow-x:hidden!important;
+    overflow-y:auto!important; overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important; box-sizing:border-box!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) > .content-card {
+    display:block!important; position:relative!important; width:100%!important;
+    min-width:0!important; height:auto!important; min-height:0!important;
+    max-height:none!important; margin:0!important; overflow:visible!important;
+    box-sizing:border-box!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) > .admin-category-back {
+    position:sticky!important; top:0!important; z-index:5!important;
+    background:var(--bg)!important; padding:8px 0!important;
+  }
+
+  /* App Settings remains scrollable; each selected setting is vertically ordered. */
+  #settings-page .settings-category-panels:not(.hidden),
+  #settings-page .settings-category-panel:not(.hidden) {
+    display:block!important; height:auto!important; min-height:0!important;
+    max-height:none!important; overflow:visible!important;
+  }
+  #settings-page .settings-category-panel:not(.hidden) > .content-card {
+    height:auto!important; min-height:0!important; max-height:none!important;
+    overflow:visible!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) #admin-users,
+  #admin-page .admin-category-panel:not(.hidden) .admin-pagination,
+  #admin-page .admin-category-panel:not(.hidden) .wallet-support-entry,
+  #settings-page .settings-category-panel:not(.hidden) .wallet-support-entry {
+    flex-shrink:0!important;
+  }
 }
 """
 

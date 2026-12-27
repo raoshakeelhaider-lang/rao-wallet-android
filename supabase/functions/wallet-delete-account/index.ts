@@ -45,7 +45,7 @@ Deno.serve(async req => {
     const admin = createClient(url, secret, { auth: { persistSession: false, autoRefreshToken: false } });
     const files = await collect(admin, user.id);
     for (let i = 0; i < files.length; i += 100) { const { error } = await admin.storage.from("wallet-files").remove(files.slice(i, i + 100)); if (error) throw new Error(`Storage cleanup failed: ${error.message}`); }
-    const steps = [["contacts", "user_id"], ["wallet_activity_log", "user_id"], ["wallet_folder_pins", "user_id"], ["wallet_passkey_challenges", "user_id"], ["wallet_passkey_credentials", "user_id"], ["wallet_passkey_login_challenges", "user_id"], ["wallet_user_quotas", "user_id"], ["wallet_reports", "reporter_id"]] as const;
+    const steps = [["contacts", "user_id"], ["wallet_activity_log", "user_id"], ["wallet_folder_pins", "user_id"], ["wallet_passkey_challenges", "user_id"], ["wallet_passkey_credentials", "user_id"], ["wallet_passkey_login_challenges", "user_id"], ["wallet_user_quotas", "user_id"], ["wallet_support_messages", "user_id"], ["wallet_account_recovery", "user_id"], ["wallet_reports", "reporter_id"]] as const;
     for (const [table, column] of steps) {
       const { error } = await admin.from(table).delete().eq(column, user.id);
       if (error && error.code !== "42P01" && !/does not exist/i.test(error.message))
