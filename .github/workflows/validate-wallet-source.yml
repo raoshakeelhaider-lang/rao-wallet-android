@@ -1,0 +1,40 @@
+name: Validate Wallet Source Changes
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-support-patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python and Node
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate patch script syntax
+        run: python -m py_compile .github/scripts/patch_wallet_support_center.py
+
+      - name: Apply support patch to isolated fixture
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/wallet-fixture
+          printf '%s\\n' '/* wallet fixture */' > /tmp/wallet-fixture/app.js
+          printf '%s\\n' '/* wallet styles */' > /tmp/wallet-fixture/style.css
+          python .github/scripts/patch_wallet_support_center.py /tmp/wallet-fixture
+          node --check /tmp/wallet-fixture/app.js
+          grep -F 'WALLET_SUPPORT_CENTER_V1' /tmp/wallet-fixture/app.js
+          grep -F "currentUser?.app_metadata?.role==='admin'" /tmp/wallet-fixture/app.js
+          if grep -F "currentUser?.user_metadata?.role" /tmp/wallet-fixture/app.js; then
+            echo 'Untrusted user metadata must not grant admin UI access'
+            exit 1
+          fi
+          grep -F '.wallet-support-panel' /tmp/wallet-fixture/style.css
