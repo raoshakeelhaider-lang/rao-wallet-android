@@ -31,24 +31,10 @@ if min(backup_start, backup_end, helper_start, helper_end) < 0:
     raise SystemExit('Backup or download helper boundaries not found')
 
 helper = s[helper_start:helper_end]
-old = "a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)"
-new = "a.click();if(filename==='rao-personal-wallet-complete-data.zip')window.walletBackupDownloadInitiated=true;a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)"
+old = 'function downloadBlob(blob,filename){'
+new = "function downloadBlob(blob,filename){if(filename==='rao-personal-wallet-complete-data.zip')window.walletBackupDownloadInitiated=true;"
 if old not in helper:
-    raise SystemExit('Browser download initiation anchor not found')
-helper = helper.replace(old, new, 1)
-
-# Native save completion is only added when the large-file API exists in this source variant.
-finish_start = helper.find('if(!window.WalletNative.finishBlobSave())')
-if finish_start >= 0:
-    finish_end = helper.find(';', finish_start)
-    if finish_end < 0:
-        raise SystemExit('Native finishBlobSave statement is malformed')
-    helper = helper[:finish_end+1] + "if(filename==='rao-personal-wallet-complete-data.zip')window.walletBackupDownloadCompleted=true;" + helper[finish_end+1:]
-
-old = "if(!saved)fallback();"
-new = "if(!saved)fallback();else if(filename==='rao-personal-wallet-complete-data.zip')window.walletBackupDownloadCompleted=true;"
-if old not in helper:
-    raise SystemExit('Native save completion anchor not found')
+    raise SystemExit('Download helper start anchor not found')
 helper = helper.replace(old, new, 1)
 s = s[:helper_start] + helper + s[helper_end:]
 
@@ -72,4 +58,4 @@ if 'delete-account-backup-confirm' not in h:
 
 app.write_text(s, encoding='utf-8')
 html.write_text(h, encoding='utf-8')
-print('Backup-before-delete guard V2 applied: browser downloads require explicit post-download user confirmation; native saves require a successful native save result.')
+print('Backup-before-delete guard V2 applied: all save methods require explicit post-save user confirmation.')
