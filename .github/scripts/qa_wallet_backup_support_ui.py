@@ -30,8 +30,9 @@ with sync_playwright() as p:
     browser=p.chromium.launch()
     # User Help Center entry opens its in-app message panel.
     user=new_page(browser,PORT,(360,740),'userA')
-    user.locator('#bottom-nav [data-page=settings]').click()
-    user.wait_for_selector('#wallet-support-user',timeout=5000)
+    user.locator('#profile-open').click()
+    user.wait_for_selector('#settings-page:not(.hidden)',timeout=5000)
+    user.wait_for_selector('#wallet-support-user',timeout=7000)
     user.locator('#wallet-support-user').click()
     user.wait_for_selector('.wallet-support-panel',timeout=5000)
     check(user.locator('.wallet-support-compose textarea').get_attribute('placeholder')=='اپنی شکایت یا سوال لکھیں…','User Help Center opens a complaint composer')
@@ -44,8 +45,10 @@ with sync_playwright() as p:
 
     # Administrator Support Inbox opens from the fixed Admin dashboard.
     admin=new_page(browser,PORT,(360,740),'admin')
-    admin.locator('#admin-shortcut').click()
-    admin.wait_for_selector('#wallet-support-admin',timeout=5000)
+    if admin.locator('#admin-shortcut:visible').count(): admin.locator('#admin-shortcut').click()
+    else: admin.locator('#admin-nav-item').click()
+    admin.wait_for_selector('#admin-page:not(.hidden)',timeout=5000)
+    admin.wait_for_selector('#wallet-support-admin',timeout=7000)
     admin.locator('#wallet-support-admin').click()
     admin.wait_for_selector('.wallet-support-panel',timeout=5000)
     check(admin.locator('.wallet-support-compose textarea').get_attribute('placeholder')=='Write a reply…','Admin Support Inbox opens a reply composer')
