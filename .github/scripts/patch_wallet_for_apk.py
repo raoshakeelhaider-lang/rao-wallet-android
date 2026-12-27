@@ -56,6 +56,18 @@ $('delete-account-resend-otp')?.addEventListener('click',async()=>{
 });
 """
 s = once(s, old_delete_request, new_delete_request, "self-delete OTP request and resend flow")
+
+# A deleted Auth user can no longer complete a server-side signOut request.
+# Clear only the local session after the Edge Function has positively confirmed deletion.
+old_self_delete_submit = """ try{const {data,error}=await client.functions.invoke('wallet-delete-account',{body:{email,token:otp}});if(error)throw error;if(data?.error)throw new Error(data.error);if(!data?.deleted||!data?.storage_cleanup_complete)throw new Error('The server did not confirm complete storage cleanup.');await client.auth.signOut();showAuth();say('auth-message','Your account and personal data were permanently deleted.');}
+ catch(err){say('delete-account-message','Deletion was NOT confirmed: '+(err.message||'Unknown error')+'. Your account has not been reported as deleted.');button.disabled=false;$('delete-account-request-otp').disabled=false}
+});
+"""
+new_self_delete_submit = """ try{const {data,error}=await client.functions.invoke('wallet-delete-account',{body:{email,token:otp}});if(error)throw error;if(data?.error)throw new Error(data.error);if(!data?.deleted||!data?.storage_cleanup_complete)throw new Error('The server did not confirm complete storage cleanup.');try{await client.auth.signOut({scope:'local'})}catch(localSignOutError){console.warn('Local session cleanup after confirmed account deletion:',localSignOutError)}currentUser=null;adminMode=false;pageStack=['home'];showAuth();say('auth-message','Your account and personal data were permanently deleted.');}
+ catch(err){say('delete-account-message','Deletion was NOT confirmed: '+(err.message||'Unknown error')+'. Your account has not been reported as deleted.');button.disabled=false;$('delete-account-request-otp').disabled=false}
+});
+"""
+s = once(s, old_self_delete_submit, new_self_delete_submit, "self-service account deletion completion")
 s = once(s,
     "let currentUser=null,activeFolder='photos',idleTimer=null,adminMode=false,signupEmail='',pendingLoginEmail='',pageStack=['home'],pendingFolder=null,pinMode='verify';",
     "let currentUser=null,activeFolder='photos',idleTimer=null,adminMode=false,signupEmail='',signupOtpType='signup',pageStack=['home'],pendingFolder=null,pinMode='verify';",
