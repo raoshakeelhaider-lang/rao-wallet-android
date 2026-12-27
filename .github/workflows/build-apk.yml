@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/in-app-support-system]
 
 permissions:
   contents: read
@@ -333,7 +333,7 @@ jobs:
               pattern = rf"(?m)^{re.escape(key)}=.*$"
               if re.search(pattern, text):
                   return re.sub(pattern, f"{key}={value}", text)
-              return text.rstrip() + f"\n{key}={value}\n"
+              return text.rstrip() + f"\\n{key}={value}\\n"
           for key, value in (("disk.dataPartition.size", "2G"), ("hw.ramSize", "2048"), ("hw.cpu.ncore", "2")):
               s = set_value(s, key, value)
           p.write_text(s)
@@ -344,7 +344,7 @@ jobs:
           adb start-server
           BOOTED=0
           for i in $(seq 1 180); do
-            if adb -s emulator-5554 get-state >/dev/null 2>&1 && [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then
+            if adb -s emulator-5554 get-state >/dev/null 2>&1 && [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ]; then
               BOOTED=1
               break
             fi
