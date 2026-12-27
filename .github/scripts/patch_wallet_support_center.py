@@ -5,7 +5,21 @@ root=Path(sys.argv[1]).resolve()
 app=root/'app.js'; css=root/'style.css'
 if not app.is_file() or not css.is_file(): raise SystemExit('Wallet source missing')
 s=app.read_text(encoding='utf-8')
-if 'WALLET_SUPPORT_CENTER_V1' in s: raise SystemExit('Support center patch already applied')
+if 'WALLET_SUPPORT_CENTER_V1' in s:
+    old_button="function button(page,id,label){if(!page||page.classList.contains('hidden')||document.getElementById(id))return;const b=el('button','wallet-support-entry',label);b.id=id;b.onclick=open;page.append(b)}"
+    new_button="function button(page,id,label){if(!page||page.classList.contains('hidden')||document.getElementById(id))return;const b=el('button','wallet-support-entry',label);b.id=id;b.onclick=open;const host=page.querySelector(page.id==='admin-page'?'#admin-category-list':'.settings-category-list')||page;host.append(b)}"
+    if old_button in s:
+        s=s.replace(old_button,new_button)
+    elif new_button not in s:
+        raise SystemExit('Existing support entry function was not found')
+    app.write_text(s,encoding='utf-8')
+    c=css.read_text(encoding='utf-8')
+    extra="\n.admin-category-list .wallet-support-entry{width:100%;min-height:48px;margin:0;padding:8px 11px;box-sizing:border-box;text-align:left}\n.settings-category-list .wallet-support-entry{width:100%;min-height:48px;margin:0;box-sizing:border-box;text-align:left}\n"
+    if '.admin-category-list .wallet-support-entry' not in c:
+        c+=extra
+    css.write_text(c,encoding='utf-8')
+    print('Support Center category entries updated')
+    raise SystemExit(0)
 s += r"""
 /* WALLET_SUPPORT_CENTER_V1 */
 (()=>{
