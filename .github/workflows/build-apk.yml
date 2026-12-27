@@ -69,6 +69,8 @@ jobs:
           grep -F "wallet-file-actions" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "preview-action-label" wallet_src/android-native/app/src/main/assets/www/style.css
           grep -F "walletRequireForegroundSignIn" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "WALLET_SUPPORT_CENTER_V1" wallet_src/android-native/app/src/main/assets/www/app.js
+          grep -F "wallet_support_messages" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "WalletNative?.consumePendingReauth?.()" wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "Page " wallet_src/android-native/app/src/main/assets/www/app.js
           grep -F "No file was returned by Android" wallet_src/android-native/app/src/main/assets/www/app.js
