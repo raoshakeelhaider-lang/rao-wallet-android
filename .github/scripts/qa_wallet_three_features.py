@@ -49,11 +49,14 @@ THREAD={
 def page_for(browser, viewport, role):
     ctx=browser.new_context(viewport={'width':viewport[0],'height':viewport[1]},device_scale_factor=2,has_touch=True,is_mobile=True,service_workers='block')
     ctx.route('**/*',lambda r:r.continue_() if r.request.url.startswith(f'http://127.0.0.1:{PORT}') else r.abort())
-    extra="window.__MOCK.DB.wallet_support_messages=["+json.dumps(THREAD)+"];"
-    ctx.add_init_script("window.__MOCK_AS="+json.dumps(role)+";"+MOCK+extra)
+    ctx.add_init_script("window.__MOCK_AS="+json.dumps(role)+";"+MOCK)
     page=ctx.new_page(); errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto(f'http://127.0.0.1:{PORT}/index.html')
-    page.wait_for_selector('#wallet-view:not(.hidden)',timeout=8000)
+    try:
+        page.wait_for_selector('#wallet-view:not(.hidden)',timeout=8000)
+    except Exception:
+        raise RuntimeError("Mock wallet failed to initialize: "+str(errors)+" | "+page.locator("body").inner_text()[:500])
+    page.evaluate("window.__MOCK.DB.wallet_support_messages="+json.dumps([THREAD]))
     page.errors=errors
     return ctx,page
 
