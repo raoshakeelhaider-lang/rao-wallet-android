@@ -28,6 +28,9 @@ jobs:
           SOURCE_ROOT="$(dirname "$(dirname "$(dirname "$BUILD_FILE")")")"
           test -f "$SOURCE_ROOT/index.html" || { echo "Wallet source root not found"; exit 1; }
           cp -a "$SOURCE_ROOT/." wallet_src/
+          mkdir -p wallet_src/supabase/functions wallet_src/supabase/migrations
+          if [ -d supabase/functions ]; then cp -a supabase/functions/. wallet_src/supabase/functions/; fi
+          if [ -d supabase/migrations ]; then cp -a supabase/migrations/. wallet_src/supabase/migrations/; fi
 
       - name: Apply wallet fixes and package the website inside Android
         run: |
