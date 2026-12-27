@@ -1009,11 +1009,18 @@ css += r"""
 """
 
 
-# Admin and Settings are independently scrollable pages. Keep category navigation
-# at the top-level list, while the opened detail panel owns its vertical scroll.
+# The Admin dashboard itself is a fixed, non-scrolling screen. Only an opened
+# Admin setting/detail panel may scroll. App Settings keeps its own page scroll.
 css += r"""
 @media (max-width:760px) {
-  #wallet-view > #admin-page:not(.hidden),
+  #wallet-view > #admin-page:not(.hidden) {
+    display:flex!important; position:absolute!important; inset:0!important;
+    flex-direction:column!important; width:100%!important; height:100%!important;
+    min-height:0!important; max-height:100%!important;
+    overflow:hidden!important; overscroll-behavior:none!important;
+    padding:10px 10px calc(78px + env(safe-area-inset-bottom,0px))!important;
+    box-sizing:border-box!important;
+  }
   #wallet-view > #settings-page:not(.hidden) {
     display:block!important; position:absolute!important; inset:0!important;
     width:100%!important; height:100%!important; min-height:0!important;
@@ -1022,18 +1029,52 @@ css += r"""
     padding:12px 10px calc(100px + env(safe-area-inset-bottom,0px))!important;
     box-sizing:border-box!important;
   }
-  #admin-page .admin-category-panels:not(.hidden),
-  #settings-page .settings-category-panels:not(.hidden) {
-    display:block!important; height:auto!important; min-height:0!important;
-    max-height:none!important; overflow:visible!important;
+
+  /* Admin dashboard/list: fit in the viewport and never create page scrolling. */
+  #admin-page > * {flex-shrink:0!important;min-width:0!important}
+  #admin-page .admin-category-list {
+    display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important; margin:9px 0 0!important; padding:0!important;
+    flex:0 0 auto!important; max-height:none!important; overflow:hidden!important;
   }
-  #admin-page .admin-category-panel:not(.hidden),
+  #admin-page .admin-category {
+    min-height:54px!important; padding:8px!important; gap:7px!important;
+  }
+  #admin-page .admin-category-copy b {font-size:11px!important;line-height:1.15!important}
+  #admin-page .admin-category-copy small {font-size:9px!important;line-height:1.15!important}
+
+  /* Category container takes remaining space; only the selected detail scrolls. */
+  #admin-page .admin-category-panels:not(.hidden) {
+    display:block!important; position:relative!important; flex:1 1 0%!important;
+    width:100%!important; min-width:0!important; min-height:0!important;
+    height:0!important; max-height:none!important; overflow:hidden!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) {
+    display:block!important; position:absolute!important; inset:0!important;
+    width:100%!important; min-width:0!important; height:100%!important;
+    min-height:0!important; max-height:100%!important;
+    margin:0!important; padding:0 0 6px!important; overflow-x:hidden!important;
+    overflow-y:auto!important; overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important; box-sizing:border-box!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) > .content-card {
+    display:block!important; position:relative!important; width:100%!important;
+    min-width:0!important; height:auto!important; min-height:0!important;
+    max-height:none!important; margin:0!important; overflow:visible!important;
+    box-sizing:border-box!important;
+  }
+  #admin-page .admin-category-panel:not(.hidden) > .admin-category-back {
+    position:sticky!important; top:0!important; z-index:5!important;
+    background:var(--bg)!important; padding:8px 0!important;
+  }
+
+  /* App Settings remains scrollable; each selected setting is vertically ordered. */
+  #settings-page .settings-category-panels:not(.hidden),
   #settings-page .settings-category-panel:not(.hidden) {
     display:block!important; height:auto!important; min-height:0!important;
     max-height:none!important; overflow:visible!important;
   }
-  #admin-page .admin-category-panel:not(.hidden) > .content-card,
-  #settings-page .settings-category-panel:not(.hidden) {
+  #settings-page .settings-category-panel:not(.hidden) > .content-card {
     height:auto!important; min-height:0!important; max-height:none!important;
     overflow:visible!important;
   }
