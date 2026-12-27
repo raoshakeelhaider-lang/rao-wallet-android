@@ -39,6 +39,25 @@ s += r"""
  const mo=new MutationObserver(entries);mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});setInterval(entries,1500);window.walletOpenSupportCenter=open;
 })();
 """
+
+/* Connect file reports to the same two-way support inbox so the administrator
+   can reply and the reporting user can read the response in Help Center. */
+s += r"""
+async function reportFile(path,category){
+ const reason=await walletActionDialog({title:'Report this file',message:'Briefly explain why this file should be reviewed. You can receive the administrator reply in Help Center.',placeholder:'Reason for report (up to 500 characters)',confirmLabel:'Submit report',requireText:true});
+ if(!reason)return;
+ try{
+  const {error:reportError}=await client.from('wallet_reports').insert({reporter_id:currentUser.id,object_path:path,category,reason:reason.slice(0,500)});
+  if(reportError)throw reportError;
+  const threadId=crypto.randomUUID();
+  const message='FILE REPORT\nFolder: '+category+'\nFile: '+path+'\nReason: '+reason.slice(0,500)+'\n\nPlease reply to this report here.';
+  const {error:messageError}=await client.from('wallet_support_messages').insert({thread_id:threadId,user_id:currentUser.id,sender_role:'user',body:message,status:'open'});
+  if(messageError)throw new Error('Report saved, but support conversation could not be opened: '+messageError.message);
+  walletActionNotice('Report submitted. Administrator replies will appear in Settings → Help Center.');
+ }catch(e){walletActionNotice('Report failed: '+(e.message||'Unknown error'),true)}
+}
+""";
+
 app.write_text(s,encoding='utf-8')
 c=css.read_text(encoding='utf-8')+r"""
 .wallet-support-entry{display:block;width:calc(100% - 20px);margin:8px 10px;padding:12px;border:1px solid #d8b45b;border-radius:12px;background:#102544;color:#f4e8c8;font-weight:700}
