@@ -90,6 +90,7 @@ with sync_playwright() as p:
     pg.locator('.wallet-support-compose button').click()
     pg.wait_for_function("window.__MOCK.DB.wallet_support_messages.some(x=>x.body==='User response test'&&x.sender_role==='user')")
     require(True,'User can send a reply to the support thread')
+    pg.locator('.wallet-support-panel > header button').click()
 
     # Backup runs against mocked contacts, activity and Storage objects; deletion remains blocked without a saved ZIP.
     pg.locator('.settings-category').nth(1).click()
