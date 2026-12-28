@@ -332,3 +332,36 @@ css += r"""
 """
 css_path.write_text(css,encoding='utf-8')
 print('LANDSCAPE PAGE HEIGHT FIX: Settings and Admin landing pages reserve the fixed bottom navigation area.')
+
+# Anchor the two compact landing pages to the actual viewport. These pages are
+# siblings of the wallet home view in the app shell, not children of #wallet-view.
+css += r"""
+@media (max-height:500px) and (max-width:1000px) {
+ #settings-page:not(.hidden):not(.settings-detail-open),
+ #admin-page:not(.hidden):not(.admin-detail-open) {
+  position:fixed!important; top:46px!important; bottom:54px!important;
+  left:10px!important; right:10px!important; width:auto!important;
+  height:auto!important; min-height:0!important; max-height:none!important;
+  margin:0!important; padding:0!important; box-sizing:border-box!important;
+  overflow:hidden!important; display:flex!important; flex-direction:column!important;
+ }
+ #settings-page:not(.hidden):not(.settings-detail-open)>.content-card {
+  flex:1 1 0!important; min-height:0!important; height:0!important;
+  max-height:none!important; overflow:hidden!important;
+ }
+ #settings-page:not(.hidden):not(.settings-detail-open) .settings-category-list {
+  flex:1 1 0!important; min-height:0!important; height:100%!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(0,1fr)!important; overflow:hidden!important;
+ }
+ #admin-page:not(.hidden):not(.admin-detail-open) > #admin-category-list {
+  flex:1 1 0!important; min-height:0!important; height:0!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:repeat(3,minmax(30px,1fr))!important;
+  grid-auto-rows:minmax(30px,1fr)!important; overflow:hidden!important;
+ }
+}
+"""
+css_path.write_text(css,encoding='utf-8')
+print('LANDSCAPE VIEWPORT ANCHOR: Settings/Admin landing pages are fixed between top bar and bottom navigation.')
