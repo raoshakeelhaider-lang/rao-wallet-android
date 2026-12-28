@@ -10,7 +10,7 @@ with sync_playwright() as p:
   vp=(820,360) if vpn=='landscape-820x360' else VIEWPORTS[vpn]
   pg=new_page(b,9857,vp,'userA')
   home=pg.evaluate("""()=>{const e=document.getElementById('home-page'),g=e.querySelector('.folder-grid'),s=e.querySelector('.storage-strip'),n=document.getElementById('bottom-nav');const sr=s.getBoundingClientRect(),nr=n.getBoundingClientRect();return{active:!e.classList.contains('hidden'),overflow:getComputedStyle(e).overflowY,height:e.clientHeight,scroll:e.scrollHeight,folders:e.querySelectorAll('.folder-card').length,columns:getComputedStyle(g).gridTemplateColumns.split(' ').length,rows:getComputedStyle(g).gridTemplateRows.split(' ').length,storageBottom:Math.round(sr.bottom),navTop:Math.round(nr.top)}}""")
-  check(vpn,'Home shows six folders and storage controls on one screen',home['active'] and home['overflow']=='hidden' and home['scroll']<=home['height']+1 and home['folders']==6 and home['columns']==3 and home['rows']==2 and home['storageBottom']<=home['navTop'],home)
+  check(vpn,'Home shows six folders and storage controls on one screen',home['active'] and home['overflow']=='hidden' and home['scroll']<=home['height']+1 and home['folders']==6 and home['columns']==(3 if vpn=='landscape-820x360' else 2) and home['rows']==(2 if vpn=='landscape-820x360' else 3) and home['storageBottom']<=home['navTop'],home)
   authpg=new_page(b,9857,vp,'userA')
   authpg.evaluate("showAuth()")
   authpg.click('[data-auth-tab=signup]');authpg.wait_for_timeout(150)
