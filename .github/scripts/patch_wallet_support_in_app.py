@@ -105,7 +105,7 @@ function walletConfigureSupportShortcut(){
  const home=$('home-page');if(!home)return;
  let shortcut=$('admin-shortcut');
  if(!shortcut||!home.contains(shortcut)){
-  shortcut=[...home.querySelectorAll('button,a,[role="button"]')].find(el=>/admin\\s*panel/i.test((el.textContent||'').trim()))||null;
+  shortcut=[...home.querySelectorAll('button,a,[role="button"]')].find(el=>/admin\s*panel/i.test((el.textContent||'').trim()))||null;
  }
  if(!shortcut){
   shortcut=document.createElement('button');shortcut.type='button';shortcut.id='admin-shortcut';
@@ -128,9 +128,15 @@ if(typeof renderPage==='function'&&!window.walletSupportRenderWrapped){
  const walletOriginalRenderPage=renderPage;
  renderPage=function(name){
   walletEnsureSupportPage();
-  const result=walletOriginalRenderPage(name);
+  const target=name==='admin-support'&&!isAdmin(currentUser)?'admin-support':name;
+  const result=walletOriginalRenderPage(target==='admin-support'?'home':target);
+  if(target==='admin-support'){
+   const host=$('wallet-view'),page=$('admin-support-page');
+   host?.querySelectorAll(':scope > .page').forEach(item=>item.classList.add('hidden'));
+   page?.classList.remove('hidden');
+   walletSupportLoad(walletSupportThread);
+  }
   walletConfigureSupportShortcut();
-  if(name==='admin-support'&&!isAdmin(currentUser))walletSupportLoad(walletSupportThread);
   return result;
  };
  window.walletSupportRenderWrapped=true;
