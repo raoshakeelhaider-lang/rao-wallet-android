@@ -63,6 +63,30 @@ css += """
  #folder-page:not(.gallery-mode) > #contacts-area { padding-left:0 !important; padding-right:0 !important; }
 }
 """
+# Prevent overlapping Home folder hitboxes on mobile. The cards must occupy
+# independent grid cells; old absolute positioning caused Audio to cover Videos.
+css += """
+@media (max-width:760px) {
+  #home-page .folder-grid {
+    display:grid!important; position:relative!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(132px,auto)!important;
+    grid-auto-flow:row!important; gap:10px!important;
+    width:100%!important; height:auto!important; min-height:0!important;
+    overflow:visible!important; align-items:stretch!important;
+  }
+  #home-page .folder-grid > .folder-card {
+    position:relative!important; inset:auto!important;
+    grid-area:auto!important; grid-column:auto!important; grid-row:auto!important;
+    transform:none!important; float:none!important;
+    display:flex!important; width:100%!important; min-width:0!important;
+    height:100%!important; min-height:132px!important; max-height:none!important;
+    margin:0!important; align-self:stretch!important; justify-self:stretch!important;
+    z-index:1!important; box-sizing:border-box!important; pointer-events:auto!important;
+  }
+  #home-page .folder-grid > .folder-card > * { pointer-events:none!important; }
+}
+"""
 html_path.write_text(html, encoding="utf-8")
 js_path.write_text(js, encoding="utf-8")
 css_path.write_text(css, encoding="utf-8")
