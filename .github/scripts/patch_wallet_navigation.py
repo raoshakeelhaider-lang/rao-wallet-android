@@ -18,10 +18,10 @@ new5="function renderPage(name){if(name!=='settings')window.walletResetSettingsN
 if old5 in app: app=app.replace(old5,new5,1)
 elif new5 not in app: raise SystemExit('Page render navigation anchor missing')
 old2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.scrollTop=0;"
-new2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.querySelectorAll('.admin-banner,.admin-stats,#admin-stats-error,#admin-category-list').forEach(x=>x.classList.add('admin-detail-hidden'));page.scrollTo(0,0);"
+new2="list.classList.add('hidden');list.style.setProperty('display','none','important');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.querySelectorAll('.admin-banner,.admin-stats,#admin-stats-error').forEach(x=>x.classList.add('admin-detail-hidden'));page.scrollTo(0,0);"
 if old2 in app: app=app.replace(old2,new2,1)
 elif new2 not in app: raise SystemExit('Admin category navigation anchor missing')
-old3="window.walletResetAdminNav=()=>{page.scrollTop=0;page.classList.remove('admin-detail-open');list.classList.remove('hidden');panels.classList.add('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'))};"
+old3="window.walletResetAdminNav=()=>{page.scrollTo(0,0);page.classList.remove('admin-detail-open');page.querySelectorAll('.admin-detail-hidden').forEach(x=>x.classList.remove('admin-detail-hidden'));list.style.removeProperty('display');list.classList.remove('hidden');panels.classList.add('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'))};"
 new3="window.walletResetAdminNav=()=>{page.scrollTo(0,0);page.classList.remove('admin-detail-open');page.querySelectorAll('.admin-detail-hidden').forEach(x=>x.classList.remove('admin-detail-hidden'));list.classList.remove('hidden');panels.classList.add('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'))};"
 if old3 in app: app=app.replace(old3,new3,1)
 elif new3 not in app: raise SystemExit('Admin reset navigation anchor missing')
@@ -179,30 +179,23 @@ css += r"""
 }
 """
 css += r"""
-/* Final single-scrollport repair: authentication and detail pages must scroll
-   as one page; nested panels must not trap or truncate touch scrolling. */
+/* Final layout contract: auth, Home and landing dashboards never scroll.
+   Only an opened Settings/Admin detail page may scroll when its content needs it. */
 @media (max-width:760px) {
   #auth-view:not(.hidden) {
-    display:block!important;position:relative!important;width:100%!important;height:100%!important;
-    min-height:0!important;max-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
-    overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
-    padding-bottom:24px!important;box-sizing:border-box!important
+    display:flex!important;flex-direction:column!important;position:relative!important;
+    width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
+    overflow:hidden!important;overscroll-behavior:none!important;
+    padding-bottom:0!important;box-sizing:border-box!important
   }
-  #wallet-view > #settings-page.settings-detail-open,
-  #wallet-view > #admin-page.admin-detail-open {
-    display:block!important;height:100%!important;min-height:0!important;max-height:none!important;
-    overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;
-    -webkit-overflow-scrolling:touch!important
+  #admin-page.admin-detail-open > #admin-category-list,
+  #admin-page.admin-detail-open #admin-category-list {
+    display:none!important;visibility:hidden!important;pointer-events:none!important
   }
   #settings-page.settings-detail-open .settings-category-panels:not(.hidden),
   #settings-page.settings-detail-open .settings-category-panel:not(.hidden),
   #admin-page.admin-detail-open #admin-category-panels:not(.hidden),
   #admin-page.admin-detail-open .admin-category-panel:not(.hidden) {
-    display:block!important;width:100%!important;height:auto!important;min-height:0!important;
-    max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important
+    display:block!important;overflow:visible!important
   }
-  #admin-page.admin-detail-open #admin-category-list {display:none!important}
 }
-"""
-app_path.write_text(app,encoding='utf-8');css_path.write_text(css,encoding='utf-8')
-print('Applied isolated Settings/Admin single-screen navigation overrides.')
