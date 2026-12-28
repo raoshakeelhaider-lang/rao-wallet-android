@@ -179,7 +179,6 @@ css += r"""
 }
 """
 css += r"""
-css += r"""
 /* Final layout contract: auth, Home and landing dashboards never scroll.
    Only an opened Settings/Admin detail page may scroll when content requires it. */
 @media (max-width:760px) {
