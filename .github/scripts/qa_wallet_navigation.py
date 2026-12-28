@@ -7,7 +7,7 @@ def check(vp,name,ok,detail=''): rows.append((vp,name,bool(ok),str(detail)[:180]
 with sync_playwright() as p:
  b=p.chromium.launch()
  for vpn in ['android-360x740','small-320x568','landscape-820x360']:
-  vp='820x360' if vpn=='landscape-820x360' else VIEWPORTS[vpn]
+  vp=(820,360) if vpn=='landscape-820x360' else VIEWPORTS[vpn]
   pg=new_page(b,9857,vp,'userA')
   auth=pg.evaluate("""()=>{const e=document.getElementById('auth-view');return{present:!!e,hidden:!e||e.classList.contains('hidden'),overflow:e?getComputedStyle(e).overflowY:'missing',height:e?.clientHeight||0,scroll:e?.scrollHeight||0}}""")
   check(vpn,'Sign-in/Create-account area does not scroll and fits when active',auth['present'] and (auth['hidden'] or (auth['overflow']=='hidden' and auth['height']>0 and auth['scroll']<=auth['height'])),auth)
