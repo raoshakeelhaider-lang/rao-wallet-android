@@ -166,7 +166,7 @@ gradle=root/'android-native/app/build.gradle.kts'
 if gradle.exists():
     g=gradle.read_text(encoding='utf-8')
     g=re.sub(r'versionCode\s*=\s*\d+','versionCode = 7',g)
-    g=re.sub(r'versionName\s*=\s*"[^"]+"','versionName = "1.2.3"',g)
+    g=re.sub(r'versionName\s*=\s*"[^"]+"','versionName = "1.2.4"',g)
     gradle.write_text(g,encoding='utf-8')
 
 # Static build guards for the intended in-app-only workflow.
