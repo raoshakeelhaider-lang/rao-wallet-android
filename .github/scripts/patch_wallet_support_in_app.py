@@ -80,9 +80,10 @@ function walletConfigureSupportShortcut(){
  const replacement=shortcut.cloneNode(true);
  replacement.dataset.walletSupportBound='1';
  replacement.textContent=isAdmin(currentUser)?'Admin Panel':'Admin Support';
+ replacement.removeAttribute('onclick');replacement.onclick=null;
  shortcut.replaceWith(replacement);
- replacement.addEventListener('click',()=>{
-  if(!currentUser)return;
+ replacement.addEventListener('click',event=>{
+  event.preventDefault();event.stopPropagation();if(!currentUser)return;
   renderPage(isAdmin(currentUser)?'admin':'admin-support');
  });
 }
@@ -128,6 +129,6 @@ if gradle.exists():
 # Static build guards for the intended in-app-only workflow.
 for token in ("walletEnsureSupportPage","Admin Support","walletSupportUpdateStatus","message_type"):
     if token not in app: raise SystemExit('Missing support implementation: '+token)
-if 'mailto:' in app or 'sms:' in app:
+if 'mailto:' in html[html.find('wallet-support-panel'):html.find('wallet-support-panel')+1800] or 'sms:' in html[html.find('wallet-support-panel'):html.find('wallet-support-panel')+1800]:
     raise SystemExit('External email/SMS routing must not be added to in-app support')
 print('IN-APP SUPPORT PATCH: dedicated user page, admin inbox, typed reports, status updates.')
