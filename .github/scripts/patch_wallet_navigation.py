@@ -200,5 +200,37 @@ css += r"""
   }
 }
 """
+# Normalize the existing Admin click flow without replacing its source handler.
+admin_nav = r"""
+;(()=>{
+ const bind=()=>{
+  const page=document.getElementById('admin-page');
+  const list=document.getElementById('admin-category-list');
+  const panels=document.getElementById('admin-category-panels');
+  if(!page||!list||!panels||page.dataset.walletNavBound==='1')return;
+  page.dataset.walletNavBound='1';
+  const showDetail=()=>{
+   const active=panels.querySelector('.admin-category-panel:not(.hidden)');
+   if(!active)return;
+   page.classList.add('admin-detail-open');
+   page.querySelectorAll('.admin-banner,.admin-stats,#admin-stats-error,#admin-category-list').forEach(x=>x.classList.add('admin-detail-hidden'));
+   list.style.setProperty('display','none','important');
+  };
+  const showLanding=()=>{
+   page.classList.remove('admin-detail-open');
+   page.querySelectorAll('.admin-detail-hidden').forEach(x=>x.classList.remove('admin-detail-hidden'));
+   list.style.removeProperty('display');
+  };
+  list.addEventListener('click',e=>{
+   if(e.target.closest('.admin-category'))setTimeout(showDetail,0);
+  });
+  page.addEventListener('click',e=>{
+   if(e.target.closest('.admin-category-back'))setTimeout(showLanding,0);
+  });
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
+})();
+"""
+if "page.dataset.walletNavBound" not in app: app += "\n" + admin_nav
 app_path.write_text(app,encoding='utf-8');css_path.write_text(css,encoding='utf-8')
 print('Applied isolated Settings/Admin single-screen navigation overrides.')
