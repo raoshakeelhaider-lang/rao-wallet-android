@@ -114,6 +114,7 @@ function walletConfigureSupportShortcut(){
   if(anchor?.parentElement===home)anchor.after(shortcut);else home.prepend(shortcut);
  }
  shortcut.id='admin-shortcut';
+ shortcut.classList.remove('hidden');
  shortcut.textContent=isAdmin(currentUser)?'Admin Panel':'Admin Support';
  shortcut.setAttribute('aria-label',shortcut.textContent);
  shortcut.dataset.walletSupportBound='1';
