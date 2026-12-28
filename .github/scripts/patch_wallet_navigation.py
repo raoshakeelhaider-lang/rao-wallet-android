@@ -201,6 +201,5 @@ css += r"""
   }
 }
 """
-"""
 app_path.write_text(app,encoding='utf-8');css_path.write_text(css,encoding='utf-8')
 print('Applied isolated Settings/Admin single-screen navigation overrides.')
