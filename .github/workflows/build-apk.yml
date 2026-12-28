@@ -391,7 +391,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2.4
-          name: My Personal Wallet 1.2.3
+          name: My Personal Wallet 1.2.4
           make_latest: true
           files: wallet_src/android-native/app/build/outputs/apk/release/app-release.apk
         env:
