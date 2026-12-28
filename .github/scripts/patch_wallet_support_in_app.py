@@ -156,8 +156,12 @@ if gradle.exists():
     gradle.write_text(g,encoding='utf-8')
 
 # Static build guards for the intended in-app-only workflow.
-for token in ("walletEnsureSupportPage","Admin Support","walletSupportUpdateStatus","walletSupportDeleteThread","wallet-admin-support-filter","message_type"):
-    if token not in app: raise SystemExit('Missing support implementation: '+token)
+for token in ("walletEnsureSupportPage","Admin Support","walletSupportUpdateStatus","walletSupportDeleteThread","wallet-admin-support-filter","message_type","wallet-admin-support-delete","wallet-admin-support-status-save"):
+    if token not in app and token not in html: raise SystemExit('Missing support implementation: '+token)
+if 'wallet-support-type' not in html:
+    raise SystemExit('User support request type selector is missing')
+if ".delete().eq('thread_id',thread)" not in app:
+    raise SystemExit('Admin conversation deletion is not wired to the support database')
 if 'mailto:' in html[html.find('wallet-support-panel'):html.find('wallet-support-panel')+1800] or 'sms:' in html[html.find('wallet-support-panel'):html.find('wallet-support-panel')+1800]:
     raise SystemExit('External email/SMS routing must not be added to in-app support')
 print('IN-APP SUPPORT PATCH: dedicated user page, typed reports, status filters, admin replies, secure conversation deletion.')
