@@ -274,6 +274,25 @@ css += r"""
 css_path.write_text(css,encoding='utf-8')
 css += "\n/* Fix Admin category hit-testing: keep the visible category buttons above\n   decorative/empty dashboard layers so real taps reach the buttons. */\n@media (max-height:500px) and (max-width:1000px) {\n #admin-page:not(.admin-detail-open)>#admin-category-list{position:relative!important;z-index:12!important;pointer-events:auto!important}\n #admin-page:not(.admin-detail-open)>#admin-category-list>.admin-category{position:relative!important;z-index:13!important;pointer-events:auto!important;touch-action:manipulation!important}\n #admin-page:not(.admin-detail-open)>#admin-category-panels{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}\n #admin-page:not(.admin-detail-open)>.admin-stats{position:relative!important;z-index:2!important}\n}\n"
 css_path.write_text(css,encoding='utf-8')
-css += "\n/* Ensure Admin dashboard category controls receive taps above all siblings. */\n@media (max-height:500px) and (max-width:1000px) {\n #admin-page:not(.admin-detail-open){isolation:isolate!important}\n #admin-page:not(.admin-detail-open)>:not(#admin-category-list){pointer-events:none!important}\n #admin-page:not(.admin-detail-open)>#admin-category-list{position:relative!important;z-index:2147483000!important;pointer-events:auto!important}\n #admin-page:not(.admin-detail-open)>#admin-category-list .admin-category{position:relative!important;z-index:2147483001!important;pointer-events:auto!important;transform:translateZ(0)!important}\n}\n"
+css += "\n/* Final Admin landing hit-target layout: non-overlapping grid cells and real touch targets. */
+css += "\\n@media (max-height:500px) and (max-width:1000px) {\\n"+
+" #admin-page:not(.admin-detail-open) { isolation:isolate!important; }\\n"+
+" #admin-page:not(.admin-detail-open) > #admin-category-list {\\n"+
+"  position:relative!important; z-index:20!important; display:grid!important;\\n"+
+"  grid-template-columns:repeat(2,minmax(0,1fr))!important;\\n"+
+"  grid-template-rows:repeat(3,minmax(34px,1fr))!important;\\n"+
+"  grid-auto-flow:row!important; align-content:stretch!important;\\n"+
+"  gap:4px!important; min-height:0!important; overflow:hidden!important;\\n"+
+"  pointer-events:auto!important; transform:none!important;\\n"+
+" }\\n"+
+" #admin-page:not(.admin-detail-open) > #admin-category-list > .admin-category {\\n"+
+"  position:relative!important; inset:auto!important; display:flex!important;\\n"+
+"  grid-column:auto!important; grid-row:auto!important; width:100%!important;\\n"+
+"  height:100%!important; min-height:34px!important; max-height:none!important;\\n"+
+"  margin:0!important; transform:none!important; float:none!important;\\n"+
+"  z-index:1!important; pointer-events:auto!important; touch-action:manipulation!important;\\n"+
+" }\\n"+
+" #admin-page:not(.admin-detail-open) > #admin-category-panels.hidden {display:none!important}\\n"+
+"}\\n";
 css_path.write_text(css,encoding='utf-8')
-print('SHORT LANDSCAPE LAYOUT: applied dedicated compact layout for Android landscape screens.')
+print('ADMIN LANDING FIX: category buttons use three explicit non-overlapping rows with independent touch targets.')
