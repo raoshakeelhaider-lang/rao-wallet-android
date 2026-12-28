@@ -18,7 +18,7 @@ new5="function renderPage(name){if(name!=='settings')window.walletResetSettingsN
 if old5 in app: app=app.replace(old5,new5,1)
 elif new5 not in app: raise SystemExit('Page render navigation anchor missing')
 old2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.scrollTop=0;"
-new2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.querySelectorAll(':scope > .admin-banner,:scope > .admin-stats,:scope > #admin-stats-error,:scope > #admin-category-list').forEach(x=>x.classList.add('admin-detail-hidden'));page.scrollTo(0,0);"
+new2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.querySelectorAll('.admin-banner,.admin-stats,#admin-stats-error,#admin-category-list').forEach(x=>x.classList.add('admin-detail-hidden'));page.scrollTo(0,0);"
 if old2 in app: app=app.replace(old2,new2,1)
 elif new2 not in app: raise SystemExit('Admin category navigation anchor missing')
 old3="window.walletResetAdminNav=()=>{page.scrollTop=0;page.classList.remove('admin-detail-open');list.classList.remove('hidden');panels.classList.add('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'))};"
@@ -113,8 +113,8 @@ css += r"""
   #admin-page.admin-detail-open > .admin-banner,
   #admin-page.admin-detail-open > .admin-stats,
   #admin-page.admin-detail-open > #admin-stats-error,
-  #admin-page.admin-detail-open > #admin-category-list {display:none!important}
-  #admin-page.admin-detail-open > #admin-category-panels:not(.hidden) {
+  #admin-page.admin-detail-open #admin-category-list {display:none!important}
+  #admin-page.admin-detail-open #admin-category-panels:not(.hidden) {
     display:block!important;width:100%!important;height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important
   }
   #admin-page.admin-detail-open .admin-category-panel:not(.hidden) {
@@ -176,6 +176,32 @@ css += r"""
     min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
     -webkit-overflow-scrolling:touch!important
   }
+}
+"""
+css += r"""
+/* Final single-scrollport repair: authentication and detail pages must scroll
+   as one page; nested panels must not trap or truncate touch scrolling. */
+@media (max-width:760px) {
+  #auth-view:not(.hidden) {
+    display:block!important;position:relative!important;width:100%!important;height:100%!important;
+    min-height:0!important;max-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;
+    overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+    padding-bottom:24px!important;box-sizing:border-box!important
+  }
+  #wallet-view > #settings-page.settings-detail-open,
+  #wallet-view > #admin-page.admin-detail-open {
+    display:block!important;height:100%!important;min-height:0!important;max-height:none!important;
+    overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;
+    -webkit-overflow-scrolling:touch!important
+  }
+  #settings-page.settings-detail-open .settings-category-panels:not(.hidden),
+  #settings-page.settings-detail-open .settings-category-panel:not(.hidden),
+  #admin-page.admin-detail-open #admin-category-panels:not(.hidden),
+  #admin-page.admin-detail-open .admin-category-panel:not(.hidden) {
+    display:block!important;width:100%!important;height:auto!important;min-height:0!important;
+    max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important
+  }
+  #admin-page.admin-detail-open #admin-category-list {display:none!important}
 }
 """
 app_path.write_text(app,encoding='utf-8');css_path.write_text(css,encoding='utf-8')
