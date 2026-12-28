@@ -5,77 +5,59 @@ import sys
 root = Path(sys.argv[1])
 css = root / "style.css"
 s = css.read_text(encoding="utf-8")
-marker = "/* Rao: keep all six Home folders and Storage Strip inside one viewport. */"
+marker = "/* Rao: compact six-folder layout with guaranteed visible storage strip. */"
 if marker not in s:
     s += """
-
-/* Rao: keep all six Home folders and Storage Strip inside one viewport. */
+    
+/* Rao: compact six-folder layout with guaranteed visible storage strip. */
 @media (max-height:500px) and (max-width:1000px) {
-  #wallet-view > #home-page:not(.hidden) {
-    position:fixed!important; top:46px!important; right:10px!important;
-    bottom:54px!important; left:10px!important; width:auto!important;
-    height:auto!important; min-height:0!important; max-height:none!important;
-    margin:0!important; padding:0!important; box-sizing:border-box!important;
-    display:flex!important; flex-direction:column!important; overflow:hidden!important;
+  #wallet-view #home-page:not(.hidden) {
+    position:absolute!important; inset:0!important; display:flex!important;
+    flex-direction:column!important; width:100%!important; height:100%!important;
+    min-height:0!important; max-height:100%!important; overflow:hidden!important;
+    padding:0!important; box-sizing:border-box!important;
   }
-  #home-page .folder-grid {
-    flex:1 1 0!important; min-height:0!important; height:auto!important;
+  #wallet-view #home-page .profile-hero {
+    flex:0 0 42px!important; min-height:42px!important; padding:2px 4px!important;
+    gap:7px!important; margin:0!important;
+  }
+  #wallet-view #home-page .profile-avatar-wrap,
+  #wallet-view #home-page .profile-avatar-wrap img {width:36px!important;height:36px!important}
+  #wallet-view #home-page .profile-copy h1 {font-size:13px!important;line-height:1.05!important;margin:0!important}
+  #wallet-view #home-page .profile-copy p {font-size:7px!important;line-height:1.05!important;margin:1px 0!important}
+  #wallet-view #home-page > .section-title {flex:0 0 auto!important;margin:1px 0 3px!important}
+  #wallet-view #home-page > .section-title h2 {font-size:12px!important;line-height:1.1!important;margin:0!important}
+  #wallet-view #home-page .folder-grid {
+    display:grid!important; flex:0 0 132px!important; height:132px!important;
+    min-height:132px!important; max-height:132px!important;
     grid-template-columns:repeat(3,minmax(0,1fr))!important;
     grid-template-rows:repeat(2,minmax(0,1fr))!important;
-    grid-auto-rows:minmax(0,1fr)!important; overflow:hidden!important;
+    gap:4px!important; margin:0 0 3px!important; overflow:hidden!important;
   }
-  #home-page .storage-strip {
-    flex:0 0 42px!important; height:42px!important; min-height:42px!important;
-    max-height:42px!important; margin:0 0 2px!important;
+  #wallet-view #home-page .folder-grid > .folder-card {
+    display:flex!important; position:relative!important; width:100%!important;
+    height:100%!important; min-width:0!important; min-height:0!important;
+    max-height:none!important; padding:4px 6px!important; margin:0!important;
+    flex-direction:column!important; align-items:flex-start!important;
+    justify-content:center!important; overflow:hidden!important;
   }
-}
-
-/* Short portrait screens: retain the six-folder grid and visible Storage Strip. */
-@media (max-width:380px) and (max-height:620px) {
-  #wallet-view > #home-page:not(.hidden) {
-    display:flex!important; flex-direction:column!important;
-    min-height:0!important; max-height:100%!important; overflow:hidden!important;
+  #wallet-view #home-page .folder-icon {width:22px!important;height:22px!important;flex:0 0 22px!important;font-size:12px!important;margin:0 0 3px!important}
+  #wallet-view #home-page .folder-title {font-size:9px!important;line-height:1.05!important}
+  #wallet-view #home-page .folder-card small {font-size:6px!important;line-height:1.05!important;margin-top:1px!important}
+  #wallet-view #home-page .folder-arrow {font-size:8px!important;right:4px!important;top:3px!important}
+  #wallet-view #home-page .home-lower {display:none!important}
+  #wallet-view #home-page .storage-strip {
+    display:flex!important; flex:0 0 38px!important; height:38px!important;
+    min-height:38px!important; max-height:38px!important; margin:auto 0 0!important;
+    padding:3px 6px!important; gap:5px!important; overflow:hidden!important;
   }
-  #home-page .folder-grid {
-    display:grid!important; flex:1 1 0!important; min-height:0!important;
-    height:auto!important; grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    grid-template-rows:repeat(3,minmax(0,1fr))!important;
-    grid-auto-rows:minmax(0,1fr)!important; gap:5px!important;
-    overflow:hidden!important;
-  }
-  #home-page .folder-grid > .folder-card {
-    min-height:0!important; height:100%!important; max-height:none!important;
-    padding:6px!important; overflow:hidden!important;
-  }
-  #home-page .folder-icon {width:25px!important;height:25px!important;flex-basis:25px!important;margin-bottom:3px!important}
-  #home-page .folder-title {font-size:10px!important;line-height:1.05!important}
-  #home-page .folder-card small {font-size:7px!important}
-  #home-page .storage-strip {
-    flex:0 0 44px!important; height:44px!important; min-height:44px!important;
-    max-height:44px!important; margin:0!important; padding:3px 6px!important;
-  }
-  #home-page .storage-ring {width:30px!important;height:30px!important}
-  #home-page .storage-info small {font-size:6px!important}
-}
-
-/* Compact Create Account fields on short portrait phones without introducing scrolling. */
-@media (max-width:380px) and (max-height:620px) {
-  #auth-view.auth-layout {min-height:0!important;height:100%!important;padding:0!important;overflow:hidden!important}
-  #auth-view .auth-card {width:100%!important;max-width:none!important;max-height:100%!important;
-    min-height:0!important;padding:6px 9px!important;overflow:hidden!important;border-radius:14px!important}
-  #auth-view .auth-tabs {margin:0 0 4px!important;padding:2px!important}
-  #auth-view .tab {padding:5px!important;font-size:10px!important}
-  #auth-view .auth-form {gap:3px!important}
-  #auth-view .auth-form h2 {font-size:16px!important;line-height:1.05!important;margin:0!important}
-  #auth-view .auth-form>p {font-size:8px!important;line-height:1.1!important;margin:0!important}
-  #auth-view .auth-form label {display:flex!important;flex-direction:column!important;gap:2px!important;
-    font-size:8px!important;line-height:1.05!important;margin:0!important}
-  #auth-view .auth-form input {height:25px!important;min-height:25px!important;padding:2px 7px!important;font-size:10px!important}
-  #auth-view .primary-btn {height:27px!important;min-height:27px!important;padding:3px 7px!important;
-    margin-top:0!important;font-size:9px!important}
-  #auth-view .tiny {font-size:6px!important;line-height:1.05!important;margin:0!important}
-  #auth-view .message {font-size:7px!important;min-height:0!important;margin:0!important}
+  #wallet-view #home-page .storage-ring {width:28px!important;height:28px!important;flex:0 0 28px!important}
+  #wallet-view #home-page .storage-ring span {font-size:7px!important}
+  #wallet-view #home-page .storage-line,
+  #wallet-view #home-page .storage-line span {font-size:6px!important}
+  #wallet-view #home-page .storage-info small {font-size:5px!important}
+  #wallet-view #home-page .upgrade-link {font-size:6px!important;padding:1px!important}
 }
 """
-    css.write_text(s, encoding="utf-8")
+css.write_text(s, encoding="utf-8")
 print("HOME STORAGE / SHORT-PHONE AUTH PATCH APPLIED")
