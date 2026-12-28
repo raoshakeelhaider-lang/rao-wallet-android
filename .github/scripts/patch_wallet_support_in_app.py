@@ -298,3 +298,37 @@ css += r"""
 """
 css_path.write_text(css,encoding='utf-8')
 print('ADMIN LANDING FIX: category buttons use three explicit non-overlapping rows with independent touch targets.')
+
+# Reserve the fixed Android bottom navigation within short landscape pages.
+css += r"""
+@media (max-height:500px) and (max-width:1000px) {
+ #wallet-view:not(.hidden) {
+  position:relative!important; height:calc(100dvh - 101px)!important;
+  min-height:0!important; max-height:calc(100dvh - 101px)!important;
+  overflow:hidden!important;
+ }
+ #wallet-view>#settings-page:not(.hidden):not(.settings-detail-open),
+ #wallet-view>#admin-page:not(.hidden):not(.admin-detail-open) {
+  top:0!important; bottom:auto!important;
+  height:calc(100dvh - 101px)!important;
+  min-height:0!important; max-height:calc(100dvh - 101px)!important;
+  overflow:hidden!important; box-sizing:border-box!important;
+ }
+ #settings-page:not(.settings-detail-open)>.content-card {
+  min-height:0!important; height:0!important; flex:1 1 0!important;
+  overflow:hidden!important;
+ }
+ #settings-page:not(.settings-detail-open) .settings-category-list {
+  min-height:0!important; height:100%!important;
+  grid-template-rows:repeat(3,minmax(0,1fr))!important;
+  overflow:hidden!important;
+ }
+ #admin-page:not(.admin-detail-open)>#admin-category-list {
+  min-height:0!important; height:auto!important; flex:1 1 0!important;
+  grid-template-rows:repeat(3,minmax(30px,1fr))!important;
+  overflow:hidden!important;
+ }
+}
+"""
+css_path.write_text(css,encoding='utf-8')
+print('LANDSCAPE PAGE HEIGHT FIX: Settings and Admin landing pages reserve the fixed bottom navigation area.')
