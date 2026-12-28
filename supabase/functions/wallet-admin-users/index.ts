@@ -131,6 +131,8 @@ Deno.serve(async (req: Request) => {
       ["wallet_passkey_login_challenges", "user_id"],
       ["wallet_user_quotas", "user_id"],
       ["wallet_reports", "reporter_id"],
+      ["wallet_support_messages", "user_id"],
+      ["wallet_account_recovery", "user_id"],
     ] as const;
 
     for (const [table, column] of cleanupSteps) {
