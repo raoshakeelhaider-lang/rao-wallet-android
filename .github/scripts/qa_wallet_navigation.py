@@ -9,8 +9,8 @@ with sync_playwright() as p:
  for vpn in ['android-360x740','small-320x568']:
   vp=VIEWPORTS[vpn]
   pg=new_page(b,9857,vp,'userA')
-  auth=pg.evaluate("""()=>{const e=document.getElementById('auth-view');return{present:!!e,overflow:e?getComputedStyle(e).overflowY:'missing',height:e?.clientHeight||0,scroll:e?.scrollHeight||0}}""")
-  check(vpn,'Sign-in/Create-account area has its own usable vertical scroll',auth['present'] and auth['overflow']=='auto' and auth['scroll']>=auth['height'],auth)
+  auth=pg.evaluate("""()=>{const e=document.getElementById('auth-view');return{present:!!e,hidden:!e||e.classList.contains('hidden'),overflow:e?getComputedStyle(e).overflowY:'missing',height:e?.clientHeight||0,scroll:e?.scrollHeight||0}}""")
+  check(vpn,'Sign-in/Create-account area does not scroll and fits when active',auth['present'] and (auth['hidden'] or (auth['overflow']=='hidden' and auth['height']>0 and auth['scroll']<=auth['height'])),auth)
   pg.click('#bottom-nav [data-page=settings]');pg.wait_for_timeout(250)
   landing=pg.evaluate("""()=>{const e=document.getElementById('settings-page'),n=e.querySelector('.settings-category-list');const last=n?.lastElementChild?.getBoundingClientRect(),navb=document.getElementById('bottom-nav').getBoundingClientRect();return{overflow:getComputedStyle(e).overflowY,lastBottom:last?Math.round(last.bottom):0,navTop:Math.round(navb.top),nav:n&&!n.classList.contains('hidden'),buttons:n?.querySelectorAll('.settings-category').length||0,visiblePanels:[...e.querySelectorAll('.settings-category-panel')].filter(x=>!x.classList.contains('hidden')).length}}""")
   check(vpn,'Settings landing is fixed and non-scrollable',landing['overflow']=='hidden' and landing['lastBottom']<=landing['navTop'] and landing['nav'] and landing['visiblePanels']==0,landing)
