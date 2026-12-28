@@ -226,3 +226,83 @@ if marker not in s:
 """
     css.write_text(s, encoding="utf-8")
 print("FINAL DETERMINISTIC HOME / SIGNUP RESPONSIVE LAYOUT V4 APPLIED")
+
+
+# Rao v5: final cascade override for short landscape phones.
+# Keep the Home grid and Storage Strip inside the viewport between fixed app bars.
+css = root / "style.css"
+s = css.read_text(encoding="utf-8")
+marker = "/* Rao v5: final short-landscape Home grid override. */"
+if marker not in s:
+    s += """
+/* Rao v5: final short-landscape Home grid override. */
+@media (max-height:420px) and (min-width:361px) and (max-width:1000px) {
+  #wallet-view:not(.hidden) {
+    position:fixed!important; top:46px!important; bottom:52px!important;
+    left:10px!important; right:10px!important; width:auto!important;
+    height:auto!important; min-height:0!important; max-height:none!important;
+    margin:0!important; padding:0!important; overflow:hidden!important;
+    box-sizing:border-box!important;
+  }
+  #wallet-view > #home-page:not(.hidden) {
+    position:absolute!important; inset:0!important; display:grid!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:38px 16px minmax(0,1fr) 32px!important;
+    grid-auto-rows:0!important; gap:0!important;
+    width:100%!important; height:100%!important; min-height:0!important;
+    max-height:100%!important; margin:0!important; padding:0!important;
+    overflow:hidden!important; align-content:stretch!important;
+    box-sizing:border-box!important;
+  }
+  #wallet-view > #home-page:not(.hidden) > .profile-hero {
+    position:relative!important; inset:auto!important; grid-column:1!important;
+    grid-row:1!important; align-self:stretch!important; flex:none!important;
+    width:100%!important; height:38px!important; min-height:38px!important;
+    max-height:38px!important; margin:0!important; padding:1px 3px!important;
+    overflow:hidden!important; box-sizing:border-box!important;
+  }
+  #wallet-view > #home-page:not(.hidden) > .section-title {
+    position:relative!important; inset:auto!important; grid-column:1!important;
+    grid-row:2!important; align-self:stretch!important; width:100%!important;
+    height:16px!important; min-height:16px!important; max-height:16px!important;
+    margin:0!important; padding:0!important; overflow:hidden!important;
+  }
+  #wallet-view > #home-page:not(.hidden) > .folder-grid {
+    position:relative!important; inset:auto!important; grid-column:1!important;
+    grid-row:3!important; align-self:stretch!important; display:grid!important;
+    width:100%!important; height:100%!important; min-width:0!important;
+    min-height:0!important; max-height:none!important; margin:0!important;
+    padding:0!important; grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    grid-template-rows:repeat(2,minmax(0,1fr))!important;
+    grid-auto-flow:row!important; gap:3px!important; overflow:hidden!important;
+    box-sizing:border-box!important;
+  }
+  #wallet-view > #home-page:not(.hidden) > .folder-grid > .folder-card {
+    position:relative!important; inset:auto!important; display:flex!important;
+    width:100%!important; height:100%!important; min-width:0!important;
+    min-height:0!important; max-height:none!important; margin:0!important;
+    padding:2px 4px!important; transform:none!important; float:none!important;
+    flex-direction:column!important; align-items:flex-start!important;
+    justify-content:center!important; overflow:hidden!important;
+  }
+  #wallet-view > #home-page:not(.hidden) > .home-lower { display:none!important; }
+  #wallet-view > #home-page:not(.hidden) > .storage-strip {
+    position:relative!important; inset:auto!important; grid-column:1!important;
+    grid-row:4!important; align-self:stretch!important; display:flex!important;
+    width:100%!important; height:32px!important; min-height:32px!important;
+    max-height:32px!important; margin:0!important; padding:2px 4px!important;
+    gap:4px!important; transform:none!important; overflow:hidden!important;
+    box-sizing:border-box!important;
+  }
+  #wallet-view > #home-page:not(.hidden) .storage-ring {
+    width:24px!important; height:24px!important; flex:0 0 24px!important;
+  }
+  #wallet-view > #home-page:not(.hidden) .storage-ring span,
+  #wallet-view > #home-page:not(.hidden) .storage-line,
+  #wallet-view > #home-page:not(.hidden) .storage-line span { font-size:5px!important; }
+  #wallet-view > #home-page:not(.hidden) .storage-info small,
+  #wallet-view > #home-page:not(.hidden) .upgrade-link { font-size:4px!important; }
+}
+"""
+    css.write_text(s, encoding="utf-8")
+print("FINAL SHORT-LANDSCAPE HOME GRID V5 APPLIED")
