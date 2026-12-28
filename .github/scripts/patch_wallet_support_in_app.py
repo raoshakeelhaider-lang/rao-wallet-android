@@ -18,8 +18,8 @@ html=html.replace(
     1
 )
 html=html.replace(
-    '<label>Inbox filter<select id="wallet-admin-support-filter"><option value="all">All requests</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label><div id="wallet-admin-support-messages" class="item-list"></div><label>Reply',
-    '<div id="wallet-admin-support-messages" class="item-list"></div><label>Thread status<select id="wallet-admin-support-status-select"><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label><button id="wallet-admin-support-status-save" class="secondary-btn" type="button">Update report status</button><label>Reply',
+    '<div id="wallet-admin-support-messages" class="item-list"></div><label>Reply',
+    '<label>Inbox filter<select id="wallet-admin-support-filter"><option value="all">All requests</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label><div id="wallet-admin-support-messages" class="item-list"></div><label>Thread status<select id="wallet-admin-support-status-select"><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label><button id="wallet-admin-support-status-save" class="secondary-btn" type="button">Update report status</button><button id="wallet-admin-support-delete" class="danger-btn" type="button">Delete conversation/report</button><label>Reply',
     1
 )
 
