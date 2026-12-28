@@ -365,3 +365,62 @@ css += r"""
 """
 css_path.write_text(css,encoding='utf-8')
 print('LANDSCAPE VIEWPORT ANCHOR: Settings/Admin landing pages are fixed between top bar and bottom navigation.')
+
+
+# Pin compact landing category grids to their actual page boxes. Flex sizing alone
+# allowed grid items to retain intrinsic content height beyond the bottom nav.
+css = css_path.read_text(encoding='utf-8')
+css += r"""
+@media (max-height:500px) and (max-width:1000px) {
+ #wallet-view>#settings-page:not(.hidden):not(.settings-detail-open) {
+  position:fixed!important; top:46px!important; bottom:54px!important;
+  left:10px!important; right:10px!important; width:auto!important;
+  height:auto!important; min-height:0!important; max-height:none!important;
+  display:block!important; overflow:hidden!important; padding:0!important;
+  box-sizing:border-box!important;
+ }
+ #settings-page:not(.hidden):not(.settings-detail-open)>.content-card {
+  position:absolute!important; left:0!important; right:0!important;
+  top:62px!important; bottom:0!important; width:auto!important;
+  height:auto!important; min-height:0!important; max-height:none!important;
+  display:block!important; overflow:hidden!important; padding:4px!important;
+  box-sizing:border-box!important;
+ }
+ #settings-page:not(.hidden):not(.settings-detail-open) .settings-category-list {
+  position:absolute!important; inset:0!important; width:100%!important;
+  height:100%!important; min-height:0!important; max-height:none!important;
+  display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(0,1fr)!important; gap:4px!important;
+  overflow:hidden!important; align-content:stretch!important;
+ }
+ #settings-page:not(.hidden):not(.settings-detail-open) .settings-category {
+  min-width:0!important; min-height:0!important; height:100%!important;
+  max-height:none!important; margin:0!important; overflow:hidden!important;
+ }
+ #wallet-view>#admin-page:not(.hidden):not(.admin-detail-open) {
+  position:fixed!important; top:46px!important; bottom:54px!important;
+  left:10px!important; right:10px!important; width:auto!important;
+  height:auto!important; min-height:0!important; max-height:none!important;
+  display:block!important; overflow:hidden!important; padding:0!important;
+  box-sizing:border-box!important;
+ }
+ #admin-page:not(.hidden):not(.admin-detail-open)>#admin-category-list {
+  position:absolute!important; left:0!important; right:0!important;
+  top:112px!important; bottom:0!important; width:auto!important;
+  height:auto!important; min-height:0!important; max-height:none!important;
+  display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-rows:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(0,1fr)!important; gap:4px!important;
+  margin:0!important; padding:0!important; overflow:hidden!important;
+  align-content:stretch!important; box-sizing:border-box!important;
+ }
+ #admin-page:not(.hidden):not(.admin-detail-open)>#admin-category-list>.admin-category {
+  position:relative!important; inset:auto!important; min-width:0!important;
+  min-height:0!important; width:100%!important; height:100%!important;
+  max-height:none!important; margin:0!important; overflow:hidden!important;
+ }
+}
+"""
+css_path.write_text(css,encoding='utf-8')
+print('LANDSCAPE CATEGORY GRID BOUNDS: Settings/Admin category grids are absolutely constrained inside the visible page area.')
