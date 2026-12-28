@@ -130,3 +130,80 @@ if marker not in s:
 """
     css.write_text(s, encoding="utf-8")
 print("LANDSCAPE HOME VIEWPORT ANCHOR V2 APPLIED")
+
+
+# Responsive correction v3: viewport-anchored Home and compact signup.
+css = root / "style.css"
+s = css.read_text(encoding="utf-8")
+marker = "/* Rao responsive correction v3: anchor Home to the real viewport and compact signup. */"
+if marker not in s:
+    s += """
+
+/* Rao responsive correction v3: viewport-anchored Home and compact signup. */
+@media (max-width:360px) {
+ html,body{height:100dvh!important;min-height:0!important;overflow:hidden!important}
+ .app-shell{height:100dvh!important;min-height:0!important;max-height:100dvh!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;padding:0 8px!important}
+ .topbar{height:58px!important;min-height:58px!important;flex:0 0 58px!important}
+ .app-shell>main{position:relative!important;flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0 0 58px!important;overflow:hidden!important}
+ #wallet-view:not(.hidden){position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important}
+ #wallet-view>#home-page:not(.hidden){position:absolute!important;inset:0!important;display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;padding:0!important;margin:0!important;overflow:hidden!important;box-sizing:border-box!important}
+ #home-page .profile-hero{flex:0 0 48px!important;min-height:48px!important;max-height:48px!important;padding:2px!important;margin:0 0 2px!important;gap:6px!important}
+ #home-page .profile-avatar-wrap,#home-page .profile-avatar-wrap img{width:38px!important;height:38px!important}
+ #home-page .profile-copy h1{font-size:13px!important;line-height:1!important;margin:0!important}
+ #home-page .profile-copy p,#home-page .profile-copy .eyebrow{font-size:6px!important;line-height:1!important;margin:1px 0!important}
+ #home-page>.section-title{flex:0 0 22px!important;min-height:22px!important;margin:0 0 3px!important}
+ #home-page>.section-title h2{font-size:13px!important;line-height:1!important;margin:0!important}
+ #home-page .folder-grid{display:grid!important;position:relative!important;flex:1 1 0!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(3,minmax(0,1fr))!important;gap:5px!important;margin:0 0 4px!important;overflow:hidden!important}
+ #home-page .folder-grid>.folder-card{position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-height:none!important;margin:0!important;padding:5px 7px!important;transform:none!important;float:none!important;overflow:hidden!important}
+ #home-page .folder-icon{width:23px!important;height:23px!important;flex:0 0 23px!important;font-size:13px!important;margin:0 0 3px!important}
+ #home-page .folder-title{font-size:10px!important;line-height:1.05!important}
+ #home-page .folder-card small{font-size:6px!important;line-height:1.05!important;margin-top:1px!important}
+ #home-page .folder-arrow,#home-page .home-lower{display:none!important}
+ #home-page .storage-strip{display:flex!important;flex:0 0 44px!important;height:44px!important;min-height:44px!important;max-height:44px!important;width:100%!important;margin:0!important;padding:3px 5px!important;gap:5px!important;overflow:hidden!important;box-sizing:border-box!important}
+ #home-page .storage-ring{width:30px!important;height:30px!important;flex:0 0 30px!important}
+ #home-page .storage-ring span,#home-page .storage-line,#home-page .storage-line span{font-size:7px!important}
+ #home-page .storage-info small{font-size:5px!important}
+ #home-page .upgrade-link{font-size:6px!important;padding:1px!important}
+ body:has(#auth-view:not(.hidden)) .app-shell>main{display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important}
+ #auth-view.auth-layout{display:flex!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;padding:0!important;margin:0!important;align-items:center!important;justify-content:center!important;overflow:hidden!important}
+ #auth-view .welcome-panel{display:none!important}
+ #auth-view .auth-card{display:block!important;width:100%!important;max-width:440px!important;max-height:100%!important;min-height:0!important;margin:0 auto!important;padding:5px 8px!important;overflow:hidden!important;border-radius:13px!important}
+ #auth-view .auth-tabs{margin:0 0 3px!important;padding:2px!important}
+ #auth-view .tab{padding:4px!important;font-size:9px!important}
+ #auth-view .auth-form{gap:3px!important}
+ #auth-view .auth-form h2{font-size:15px!important;line-height:1!important;margin:0!important}
+ #auth-view .auth-form>p{font-size:6px!important;line-height:1.05!important;margin:0!important}
+ #auth-view .auth-form label{display:grid!important;gap:1px!important;font-size:7px!important;line-height:1!important;margin:0!important}
+ #auth-view .auth-form input{width:100%!important;height:25px!important;min-height:25px!important;padding:2px 6px!important;font-size:10px!important;border-radius:7px!important}
+ #auth-view .primary-btn{min-height:25px!important;padding:3px 6px!important;margin:0!important;font-size:8px!important}
+ #auth-view .text-btn{font-size:7px!important;padding:1px!important}
+ #auth-view .tiny{font-size:5px!important;line-height:1!important;margin:0!important}
+ #auth-view .message{min-height:0!important;font-size:6px!important;margin:0!important}
+}
+@media (max-height:420px) and (min-width:361px) and (max-width:1000px) {
+ html,body{height:100dvh!important;min-height:0!important;overflow:hidden!important}
+ .app-shell{display:flex!important;flex-direction:column!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;overflow:hidden!important;padding:0 10px!important}
+ .topbar{height:46px!important;min-height:46px!important;flex:0 0 46px!important}
+ .app-shell>main{position:relative!important;display:block!important;flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;padding:0 0 52px!important;overflow:hidden!important}
+ #wallet-view:not(.hidden){position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important}
+ #wallet-view>#home-page:not(.hidden){position:absolute!important;inset:0!important;display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important}
+ #home-page .profile-hero{flex:0 0 38px!important;min-height:38px!important;max-height:38px!important;padding:1px 3px!important;margin:0 0 1px!important;gap:5px!important}
+ #home-page .profile-avatar-wrap,#home-page .profile-avatar-wrap img{width:32px!important;height:32px!important}
+ #home-page .profile-copy h1{font-size:11px!important;line-height:1!important;margin:0!important}
+ #home-page .profile-copy p,#home-page .profile-copy .eyebrow{font-size:5px!important;line-height:1!important;margin:1px 0!important}
+ #home-page>.section-title{flex:0 0 16px!important;min-height:16px!important;margin:0 0 2px!important}
+ #home-page>.section-title h2{font-size:10px!important;line-height:1!important;margin:0!important}
+ #home-page .folder-grid{display:grid!important;flex:1 1 0!important;min-height:0!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;gap:3px!important;margin:0 0 2px!important;overflow:hidden!important}
+ #home-page .folder-grid>.folder-card{position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:2px 4px!important;transform:none!important;float:none!important;overflow:hidden!important}
+ #home-page .folder-icon{width:17px!important;height:17px!important;flex:0 0 17px!important;font-size:10px!important;margin:0 0 1px!important}
+ #home-page .folder-title{font-size:7px!important;line-height:1!important}
+ #home-page .folder-card small{font-size:4px!important;line-height:1!important;margin-top:1px!important}
+ #home-page .folder-arrow,#home-page .home-lower{display:none!important}
+ #home-page .storage-strip{display:flex!important;flex:0 0 32px!important;height:32px!important;min-height:32px!important;max-height:32px!important;margin:0!important;padding:2px 4px!important;gap:4px!important;overflow:hidden!important}
+ #home-page .storage-ring{width:24px!important;height:24px!important;flex:0 0 24px!important}
+ #home-page .storage-ring span,#home-page .storage-line,#home-page .storage-line span,#home-page .storage-info small,#home-page .upgrade-link{font-size:5px!important}
+}
+
+"""
+    css.write_text(s, encoding="utf-8")
+print("RESPONSIVE CORRECTION V3 APPLIED")
