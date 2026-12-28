@@ -17,8 +17,8 @@ old5="function renderPage(name){const target=$(name+'-page')||$('home-page');doc
 new5="function renderPage(name){if(name!=='settings')window.walletResetSettingsNav?.();const target=$(name+'-page')||$('home-page');document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));"
 if old5 in app: app=app.replace(old5,new5,1)
 elif new5 not in app: raise SystemExit('Page render navigation anchor missing')
-old2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.scrollTop=0;"
-new2="list.classList.add('hidden');list.style.setProperty('display','none','important');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.querySelectorAll('.admin-banner,.admin-stats,#admin-stats-error').forEach(x=>x.classList.add('admin-detail-hidden'));page.scrollTo(0,0);"
+old2="list.classList.add('hidden');list.style.setProperty('display','none','important');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.querySelectorAll('.admin-banner,.admin-stats,#admin-stats-error').forEach(x=>x.classList.add('admin-detail-hidden'));page.scrollTo(0,0);"
+new2="list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');page.classList.add('admin-detail-open');page.querySelectorAll('.admin-banner,.admin-stats,#admin-stats-error,#admin-category-list').forEach(x=>x.classList.add('admin-detail-hidden'));page.scrollTo(0,0);"
 if old2 in app: app=app.replace(old2,new2,1)
 elif new2 not in app: raise SystemExit('Admin category navigation anchor missing')
 old3="window.walletResetAdminNav=()=>{page.scrollTo(0,0);page.classList.remove('admin-detail-open');page.querySelectorAll('.admin-detail-hidden').forEach(x=>x.classList.remove('admin-detail-hidden'));list.style.removeProperty('display');list.classList.remove('hidden');panels.classList.add('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'))};"
@@ -179,8 +179,9 @@ css += r"""
 }
 """
 css += r"""
+css += r"""
 /* Final layout contract: auth, Home and landing dashboards never scroll.
-   Only an opened Settings/Admin detail page may scroll when its content needs it. */
+   Only an opened Settings/Admin detail page may scroll when content requires it. */
 @media (max-width:760px) {
   #auth-view:not(.hidden) {
     display:flex!important;flex-direction:column!important;position:relative!important;
@@ -199,3 +200,7 @@ css += r"""
     display:block!important;overflow:visible!important
   }
 }
+"""
+"""
+app_path.write_text(app,encoding='utf-8');css_path.write_text(css,encoding='utf-8')
+print('Applied isolated Settings/Admin single-screen navigation overrides.')
