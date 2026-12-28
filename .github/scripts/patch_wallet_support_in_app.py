@@ -89,37 +89,48 @@ if "function walletEnsureSupportPage()" not in app:
     app += r"""
 function walletEnsureSupportPage(){
  const host=$('wallet-view'),panel=$('wallet-support-panel');
- if(!host||!panel||$('admin-support-page'))return;
- const page=document.createElement('section');page.id='admin-support-page';page.className='page hidden';
- const back=document.createElement('button');back.type='button';back.className='back-link';back.textContent='← Back to Home';
- back.addEventListener('click',()=>renderPage('home'));
- page.append(back,panel);host.append(page);
+ if(!host||!panel)return;
+ let page=$('admin-support-page');
+ if(!page){
+  page=document.createElement('section');page.id='admin-support-page';page.className='page hidden';
+  const back=document.createElement('button');back.type='button';back.className='back-link';back.textContent='← Back to Home';
+  back.addEventListener('click',()=>renderPage('home'));
+  page.append(back);host.append(page);
+ }
+ if(panel.parentElement!==page)page.append(panel);
  const previous=panel.previousElementSibling;if(previous?.tagName==='HR')previous.remove();
 }
 function walletConfigureSupportShortcut(){
- const shortcut=$('admin-shortcut');if(!shortcut||!currentUser)return;
- if(shortcut.dataset.walletSupportBound==='1'){
-  shortcut.textContent=isAdmin(currentUser)?'Admin Panel':'Admin Support';
-  return;
+ if(!currentUser)return;
+ const home=$('home-page');if(!home)return;
+ let shortcut=$('admin-shortcut');
+ if(!shortcut||!home.contains(shortcut)){
+  shortcut=[...home.querySelectorAll('button,a,[role="button"]')].find(el=>/admin\\s*panel/i.test((el.textContent||'').trim()))||null;
  }
- const replacement=shortcut.cloneNode(true);
- replacement.dataset.walletSupportBound='1';
- replacement.textContent=isAdmin(currentUser)?'Admin Panel':'Admin Support';
- replacement.removeAttribute('onclick');replacement.onclick=null;
- shortcut.replaceWith(replacement);
- replacement.addEventListener('click',event=>{
+ if(!shortcut){
+  shortcut=document.createElement('button');shortcut.type='button';shortcut.id='admin-shortcut';
+  shortcut.className='secondary-btn wallet-support-shortcut';
+  const anchor=home.querySelector('.home-header,.home-top,.section-title')||home.firstElementChild;
+  if(anchor?.parentElement===home)anchor.after(shortcut);else home.prepend(shortcut);
+ }
+ shortcut.id='admin-shortcut';
+ shortcut.textContent=isAdmin(currentUser)?'Admin Panel':'Admin Support';
+ shortcut.setAttribute('aria-label',shortcut.textContent);
+ shortcut.dataset.walletSupportBound='1';
+ shortcut.removeAttribute('onclick');
+ shortcut.onclick=event=>{
   event.preventDefault();event.stopPropagation();if(!currentUser)return;
+  walletEnsureSupportPage();
   renderPage(isAdmin(currentUser)?'admin':'admin-support');
- });
+ };
 }
 if(typeof renderPage==='function'&&!window.walletSupportRenderWrapped){
  const walletOriginalRenderPage=renderPage;
  renderPage=function(name){
   walletEnsureSupportPage();
+  const result=walletOriginalRenderPage(name);
   walletConfigureSupportShortcut();
-  const target=name==='admin-support'&&isAdmin(currentUser)?'admin':name;
-  const result=walletOriginalRenderPage(target);
-  if(target==='admin-support')walletSupportLoad(walletSupportThread);
+  if(name==='admin-support'&&!isAdmin(currentUser))walletSupportLoad(walletSupportThread);
   return result;
  };
  window.walletSupportRenderWrapped=true;
