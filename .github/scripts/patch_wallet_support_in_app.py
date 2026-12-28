@@ -179,3 +179,97 @@ if ".delete().eq('thread_id',thread)" not in app:
 if 'mailto:' in html[html.find('wallet-support-panel'):html.find('wallet-support-panel')+1800] or 'sms:' in html[html.find('wallet-support-panel'):html.find('wallet-support-panel')+1800]:
     raise SystemExit('External email/SMS routing must not be added to in-app support')
 print('IN-APP SUPPORT PATCH: dedicated user page, typed reports, status filters, admin replies, secure conversation deletion.')
+
+
+# Final responsive pass for short Android landscape viewports (e.g. 820x360).
+# Width-only mobile rules did not run in landscape, so desktop min-heights,
+# spacing and scroll containers remained active on the phone.
+css = css_path.read_text(encoding='utf-8')
+css += r"""
+@media (max-height:500px) and (max-width:1000px) {
+ html,body{height:100dvh!important;min-height:0!important;overflow:hidden!important}
+ .app-shell{display:flex!important;flex-direction:column!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:100dvh!important;padding:0 10px!important;overflow:hidden!important}
+ .topbar{height:46px!important;min-height:46px!important;flex:0 0 46px!important}
+ .brand-mark{width:32px!important;height:32px!important}
+ .app-shell>main{position:relative!important;display:block!important;flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;padding:2px 0 55px!important;overflow:hidden!important}
+ #wallet-view:not(.hidden){display:block!important;position:relative!important;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important}
+ .bottom-nav{position:fixed!important;left:10px!important;right:10px!important;bottom:2px!important;height:48px!important;min-height:48px!important;padding:3px!important;z-index:30!important}
+ .nav-item{min-width:0!important;padding:2px!important;gap:1px!important}.nav-item>span{font-size:16px!important;line-height:1!important}.nav-item small{font-size:7px!important}
+ footer{display:none!important}
+
+ body:has(#auth-view:not(.hidden)) .app-shell>main{display:flex!important;padding:2px 0!important}
+ #auth-view.auth-layout{display:flex!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;padding:0!important;align-items:center!important;justify-content:center!important;overflow:hidden!important}
+ #auth-view .welcome-panel{display:none!important}
+ #auth-view .auth-card{display:block!important;width:min(100%,460px)!important;max-height:100%!important;min-height:0!important;overflow:hidden!important;padding:6px 10px!important;margin:0 auto!important}
+ #auth-view .auth-tabs{margin:0 0 4px!important;padding:2px!important}
+ #auth-view .tab{padding:4px!important;font-size:10px!important}
+ #auth-view .auth-form{gap:3px!important}
+ #auth-view .auth-form h2{font-size:15px!important;line-height:1.05!important;margin:1px 0!important}
+ #auth-view .auth-form>p{font-size:7px!important;line-height:1.1!important;margin:0!important}
+ #auth-view .auth-form label{display:flex!important;gap:2px!important;font-size:8px!important;margin:1px 0!important}
+ #auth-view .auth-form input{min-height:25px!important;height:25px!important;padding:2px 6px!important;font-size:11px!important}
+ #auth-view .primary-btn{min-height:27px!important;padding:3px 7px!important;font-size:9px!important;margin-top:1px!important}
+ #auth-view .text-btn{font-size:8px!important;padding:1px!important}
+ #auth-view .tiny{font-size:6px!important;line-height:1.05!important}
+ #auth-view .message{font-size:7px!important;min-height:0!important;margin:0!important}
+
+ #wallet-view>#home-page:not(.hidden){position:absolute!important;inset:0!important;display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;padding:0!important}
+ #home-page .profile-hero{flex:0 0 auto!important;gap:7px!important;padding:2px!important}
+ #home-page .profile-avatar-wrap,#home-page .profile-avatar-wrap img{width:38px!important;height:38px!important}
+ #home-page .profile-copy h1{font-size:14px!important;margin:0!important}
+ #home-page .profile-copy p{font-size:7px!important;margin:1px 0!important}
+ #home-page .profile-copy .eyebrow{font-size:6px!important}
+ #home-page .profile-more{padding:3px 5px!important}
+ #home-page>.section-title{flex:0 0 auto!important;margin:2px 0 3px!important}
+ #home-page>.section-title h2{font-size:12px!important;margin:0!important}
+ #home-page .secure-chip{font-size:6px!important;padding:2px 5px!important}
+ #home-page .folder-grid{display:grid!important;position:relative!important;flex:1 1 0!important;min-height:0!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:4px!important;margin:0 0 3px!important;overflow:hidden!important}
+ #home-page .folder-grid>.folder-card{position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-height:none!important;margin:0!important;padding:4px 6px!important;transform:none!important;float:none!important;align-items:flex-start!important;justify-content:flex-start!important;z-index:1!important}
+ #home-page .folder-icon{width:22px!important;height:22px!important;font-size:12px!important;margin:0 0 auto!important}
+ #home-page .folder-title{font-size:9px!important;line-height:1.05!important}
+ #home-page .folder-card small{font-size:6px!important;line-height:1.05!important;margin-top:1px!important}
+ #home-page .folder-arrow{font-size:8px!important;right:4px!important;top:3px!important}
+ #home-page .home-lower{display:none!important}
+ #home-page .storage-strip{flex:0 0 auto!important;min-height:38px!important;margin:0!important;padding:3px 6px!important;gap:5px!important}
+ #home-page .storage-ring{width:28px!important;height:28px!important}
+ #home-page .storage-ring span{font-size:7px!important}
+ #home-page .storage-line,#home-page .storage-line span{font-size:6px!important}
+ #home-page .storage-info small{font-size:5px!important}
+ #home-page .upgrade-link{font-size:6px!important;padding:1px!important}
+
+ #wallet-view>#settings-page:not(.hidden):not(.settings-detail-open),#wallet-view>#admin-page:not(.hidden):not(.admin-detail-open){position:absolute!important;inset:0!important;display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important;padding:0 0 52px!important;box-sizing:border-box!important}
+ #settings-page:not(.settings-detail-open)>.back-link,#settings-page:not(.settings-detail-open)>.page-heading,#admin-page:not(.admin-detail-open)>.back-link,#admin-page:not(.admin-detail-open)>.admin-banner,#admin-page:not(.admin-detail-open)>.admin-stats,#admin-page:not(.admin-detail-open)>#admin-stats-error{flex:0 0 auto!important}
+ #settings-page:not(.settings-detail-open)>.page-heading{margin:2px 0 3px!important}
+ #settings-page:not(.settings-detail-open)>.page-heading h1{font-size:16px!important;margin:1px 0!important}
+ #settings-page:not(.settings-detail-open)>.page-heading p{font-size:6px!important;margin:0!important}
+ #settings-page:not(.settings-detail-open)>.content-card{display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;height:0!important;max-height:none!important;margin:0!important;padding:4px!important;overflow:hidden!important}
+ #settings-page:not(.settings-detail-open) .settings-category-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(0,1fr)!important;flex:1 1 0!important;min-height:0!important;gap:4px!important;margin:0!important;padding:0!important;overflow:hidden!important}
+ #settings-page:not(.settings-detail-open) .settings-category{min-height:0!important;height:100%!important;padding:4px 6px!important;gap:5px!important}
+ #settings-page:not(.settings-detail-open) .settings-category-icon{width:21px!important;height:21px!important;font-size:11px!important}
+ #settings-page:not(.settings-detail-open) .settings-category b{font-size:8px!important}
+ #settings-page:not(.settings-detail-open) .settings-category small{font-size:5px!important;margin-top:1px!important}
+ #settings-page:not(.settings-detail-open) .settings-category-panels{display:none!important}
+
+ #admin-page:not(.admin-detail-open)>.back-link{margin:0!important;padding:1px 0!important;font-size:7px!important}
+ #admin-page:not(.admin-detail-open)>.admin-banner{margin:0!important;padding:1px 0 2px!important}
+ #admin-page:not(.admin-detail-open)>.admin-banner .gold-pill{font-size:5px!important;padding:2px 4px!important}
+ #admin-page:not(.admin-detail-open)>.admin-banner h1{font-size:14px!important;line-height:1!important;margin:1px 0!important}
+ #admin-page:not(.admin-detail-open)>.admin-banner p{font-size:6px!important;margin:0!important}
+ #admin-page:not(.admin-detail-open)>.admin-stats{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:3px!important;margin:2px 0 4px!important;padding:0!important}
+ #admin-page:not(.admin-detail-open)>.admin-stats article{display:flex!important;flex-direction:column!important;justify-content:center!important;gap:1px!important;min-width:0!important;min-height:30px!important;margin:0!important;padding:2px!important}
+ #admin-page:not(.admin-detail-open)>.admin-stats article small{font-size:5px!important;line-height:1!important}
+ #admin-page:not(.admin-detail-open)>.admin-stats article b{font-size:10px!important;line-height:1!important}
+ #admin-page:not(.admin-detail-open)>#admin-category-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(30px,auto)!important;flex:1 1 0!important;min-height:0!important;gap:4px!important;margin:0!important;padding:0!important;overflow:hidden!important}
+ #admin-page:not(.admin-detail-open)>.admin-category{min-height:30px!important;height:auto!important;padding:3px 6px!important;gap:5px!important}
+ #admin-page:not(.admin-detail-open) .admin-category-icon{width:20px!important;height:20px!important;font-size:10px!important}
+ #admin-page:not(.admin-detail-open) .admin-category-copy b{font-size:8px!important}
+ #admin-page:not(.admin-detail-open) .admin-category-copy small{font-size:5px!important}
+ #admin-page:not(.admin-detail-open)>#admin-category-panels{display:none!important}
+
+ #wallet-view>#settings-page.settings-detail-open,#wallet-view>#admin-page.admin-detail-open{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;padding:0 0 56px!important;box-sizing:border-box!important;-webkit-overflow-scrolling:touch!important}
+ #settings-page.settings-detail-open>.content-card,#admin-page.admin-detail-open .admin-category-panel:not(.hidden)>.content-card{display:block!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:7px!important}
+ #admin-page.admin-detail-open #admin-category-list,#admin-page.admin-detail-open>.admin-banner,#admin-page.admin-detail-open>.admin-stats{display:none!important}
+}
+"""
+css_path.write_text(css,encoding='utf-8')
+print('SHORT LANDSCAPE LAYOUT: applied dedicated compact layout for Android landscape screens.')
