@@ -9,6 +9,14 @@ with sync_playwright() as p:
  for vpn in ['android-360x740','small-320x568','landscape-820x360']:
   vp=(820,360) if vpn=='landscape-820x360' else VIEWPORTS[vpn]
   pg=new_page(b,9857,vp,'userA')
+  home=pg.evaluate("""()=>{const e=document.getElementById('home-page'),g=e.querySelector('.folder-grid'),s=e.querySelector('.storage-strip'),n=document.getElementById('bottom-nav');const sr=s.getBoundingClientRect(),nr=n.getBoundingClientRect();return{active:!e.classList.contains('hidden'),overflow:getComputedStyle(e).overflowY,height:e.clientHeight,scroll:e.scrollHeight,folders:e.querySelectorAll('.folder-card').length,columns:getComputedStyle(g).gridTemplateColumns.split(' ').length,rows:getComputedStyle(g).gridTemplateRows.split(' ').length,storageBottom:Math.round(sr.bottom),navTop:Math.round(nr.top)}}""")
+  check(vpn,'Home shows six folders and storage controls on one screen',home['active'] and home['overflow']=='hidden' and home['scroll']<=home['height']+1 and home['folders']==6 and home['columns']==3 and home['rows']==2 and home['storageBottom']<=home['navTop'],home)
+  authpg=new_page(b,9857,vp,'userA')
+  authpg.evaluate("showAuth()")
+  authpg.click('[data-auth-tab=signup]');authpg.wait_for_timeout(150)
+  signup=authpg.evaluate("""()=>{const e=document.getElementById('auth-view'),c=e.querySelector('.auth-card'),f=document.getElementById('signup-form'),cr=c.getBoundingClientRect(),fr=f.getBoundingClientRect(),last=f.lastElementChild.getBoundingClientRect();return{visible:!f.classList.contains('hidden'),cardOverflow:getComputedStyle(c).overflow,cardHeight:c.clientHeight,cardScroll:c.scrollHeight,formHeight:f.clientHeight,formScroll:f.scrollHeight,formBottom:Math.round(fr.bottom),lastBottom:Math.round(last.bottom),cardBottom:Math.round(cr.bottom),viewportBottom:innerHeight,inputs:[...f.querySelectorAll('input')].every(x=>{const r=x.getBoundingClientRect();return r.top>=cr.top&&r.bottom<=cr.bottom})}}""")
+  check(vpn,'Create Account form and all fields fit without clipping or scrolling',signup['visible'] and signup['cardOverflow']=='hidden' and signup['cardScroll']<=signup['cardHeight']+1 and signup['formScroll']<=signup['formHeight']+1 and signup['lastBottom']<=signup['cardBottom'] and signup['inputs'],signup)
+  authpg.context.close()
   auth=pg.evaluate("""()=>{const e=document.getElementById('auth-view');return{present:!!e,hidden:!e||e.classList.contains('hidden'),overflow:e?getComputedStyle(e).overflowY:'missing',height:e?.clientHeight||0,scroll:e?.scrollHeight||0}}""")
   check(vpn,'Sign-in/Create-account area does not scroll and fits when active',auth['present'] and (auth['hidden'] or (auth['overflow']=='hidden' and auth['height']>0 and auth['scroll']<=auth['height'])),auth)
   pg.click('#bottom-nav [data-page=settings]');pg.wait_for_timeout(250)
