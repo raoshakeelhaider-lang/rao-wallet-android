@@ -104,16 +104,12 @@ function walletConfigureSupportShortcut(){
  if(!currentUser)return;
  const home=$('home-page');if(!home)return;
  let shortcut=$('admin-shortcut');
- if(!shortcut||!home.contains(shortcut)){
-  shortcut=[...home.querySelectorAll('button,a,[role="button"]')].find(el=>/admin\s*panel/i.test((el.textContent||'').trim()))||null;
- }
  if(!shortcut){
   shortcut=document.createElement('button');shortcut.type='button';shortcut.id='admin-shortcut';
   shortcut.className='secondary-btn wallet-support-shortcut';
-  const anchor=home.querySelector('.home-header,.home-top,.section-title')||home.firstElementChild;
-  if(anchor?.parentElement===home)anchor.after(shortcut);else home.prepend(shortcut);
+  const topActions=document.querySelector('.top-actions');
+  if(topActions)topActions.prepend(shortcut);else home.prepend(shortcut);
  }
- shortcut.id='admin-shortcut';
  shortcut.classList.remove('hidden');
  shortcut.textContent=isAdmin(currentUser)?'Admin Panel':'Admin Support';
  shortcut.setAttribute('aria-label',shortcut.textContent);
