@@ -18,7 +18,7 @@ html=html.replace(
     1
 )
 html=html.replace(
-    '<div id="wallet-admin-support-messages" class="item-list"></div><label>Reply',
+    '<label>Inbox filter<select id="wallet-admin-support-filter"><option value="all">All requests</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label><div id="wallet-admin-support-messages" class="item-list"></div><label>Reply',
     '<div id="wallet-admin-support-messages" class="item-list"></div><label>Thread status<select id="wallet-admin-support-status-select"><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label><button id="wallet-admin-support-status-save" class="secondary-btn" type="button">Update report status</button><label>Reply',
     1
 )
@@ -35,7 +35,7 @@ if old not in app: raise SystemExit('Support message rendering anchor missing')
 app=app.replace(old,new,1)
 
 old="const b=document.createElement('button');b.type='button';b.className='secondary-btn wallet-support-thread';b.textContent=rows[0].body.slice(0,100)+' ('+rows.length+' messages)';"
-new="const b=document.createElement('button');b.type='button';b.className='secondary-btn wallet-support-thread';b.textContent=(rows[0].message_type==='report'?'[REPORT] ':'[MESSAGE] ')+rows[0].body.slice(0,90)+' ('+rows.length+' messages · '+(rows[rows.length-1].status||'open')+')';"
+new="const latest=rows[rows.length-1];const filter=$('wallet-admin-support-filter')?.value||'all';if(filter!=='all'&&(latest.status||'open')!==filter)continue;const b=document.createElement('button');b.type='button';b.className='secondary-btn wallet-support-thread';b.textContent=(rows.some(m=>m.message_type==='report')?'[REPORT] ':'[MESSAGE] ')+rows[0].body.slice(0,90)+' ('+rows.length+' messages · '+(latest.status||'open')+')';"
 if old not in app: raise SystemExit('Support thread list anchor missing')
 app=app.replace(old,new,1)
 
@@ -57,6 +57,31 @@ async function walletSupportUpdateStatus(){
  walletSupportLoad(walletSupportThread);
 }
 $('wallet-admin-support-status-save')?.addEventListener('click',walletSupportUpdateStatus);
+async function walletSupportDeleteThread(){
+ if(!client||!currentUser||!isAdmin(currentUser)||!walletSupportThread)return;
+ const dialog=document.createElement('dialog');dialog.className='wallet-support-confirm';
+ const title=document.createElement('h3');title.textContent='Delete this support conversation?';
+ const note=document.createElement('p');note.textContent='This permanently deletes the report and all replies in this conversation. This cannot be undone.';
+ const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary-btn';cancel.textContent='Cancel';
+ const remove=document.createElement('button');remove.type='button';remove.className='danger-btn';remove.textContent='Delete permanently';
+ dialog.append(title,note,cancel,remove);document.body.append(dialog);
+ cancel.addEventListener('click',()=>dialog.close());
+ remove.addEventListener('click',async()=>{
+  remove.disabled=true;remove.textContent='Deleting…';
+  const thread=walletSupportThread;
+  const {error}=await client.from('wallet_support_messages').delete().eq('thread_id',thread);
+  dialog.close();dialog.remove();
+  if(error){say('wallet-admin-support-status','Delete failed: '+error.message);return}
+  walletSupportThread=null;$('wallet-admin-support-input').value='';$('wallet-admin-support-user-id').value='';
+  say('wallet-admin-support-status','Conversation permanently deleted.');
+  walletSupportLoad(null);
+ });
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.showModal();
+}
+$('wallet-admin-support-delete')?.addEventListener('click',walletSupportDeleteThread);
+$('wallet-admin-support-filter')?.addEventListener('change',()=>{walletSupportThread=null;walletSupportLoad(null)});
+
 """
 
 # Relocate the existing user support panel into a dedicated full-screen page.
@@ -107,6 +132,10 @@ css += r"""
 
 /* In-app Admin Support: dedicated page, independent of Settings navigation. */
 #admin-support-page{padding:12px 12px calc(84px + env(safe-area-inset-bottom,0px));box-sizing:border-box;overflow-x:hidden;overflow-y:auto}
+.wallet-support-confirm{max-width:min(92vw,420px);border:1px solid #777;border-radius:16px;padding:20px;background:var(--card-bg,#fff);color:inherit}
+.wallet-support-confirm::backdrop{background:rgba(0,0,0,.55)}
+.wallet-support-confirm button{margin:6px 6px 0 0}
+#wallet-admin-support-delete{margin:6px 0 12px}
 #admin-support-page #wallet-support-panel{display:block!important;width:100%;max-width:100%;margin:0;padding:12px;box-sizing:border-box}
 #admin-support-page #wallet-support-input{width:100%;min-height:92px;box-sizing:border-box}
 #wallet-support-type,#wallet-admin-support-status-select{width:100%;min-height:42px;margin:6px 0 10px;padding:8px;border-radius:10px}
@@ -127,8 +156,8 @@ if gradle.exists():
     gradle.write_text(g,encoding='utf-8')
 
 # Static build guards for the intended in-app-only workflow.
-for token in ("walletEnsureSupportPage","Admin Support","walletSupportUpdateStatus","message_type"):
+for token in ("walletEnsureSupportPage","Admin Support","walletSupportUpdateStatus","walletSupportDeleteThread","wallet-admin-support-filter","message_type"):
     if token not in app: raise SystemExit('Missing support implementation: '+token)
 if 'mailto:' in html[html.find('wallet-support-panel'):html.find('wallet-support-panel')+1800] or 'sms:' in html[html.find('wallet-support-panel'):html.find('wallet-support-panel')+1800]:
     raise SystemExit('External email/SMS routing must not be added to in-app support')
-print('IN-APP SUPPORT PATCH: dedicated user page, admin inbox, typed reports, status updates.')
+print('IN-APP SUPPORT PATCH: dedicated user page, typed reports, status filters, admin replies, secure conversation deletion.')
