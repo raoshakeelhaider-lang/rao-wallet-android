@@ -272,4 +272,6 @@ css += r"""
 }
 """
 css_path.write_text(css,encoding='utf-8')
+css += "\n/* Fix Admin category hit-testing: keep the visible category buttons above\n   decorative/empty dashboard layers so real taps reach the buttons. */\n@media (max-height:500px) and (max-width:1000px) {\n #admin-page:not(.admin-detail-open)>#admin-category-list{position:relative!important;z-index:12!important;pointer-events:auto!important}\n #admin-page:not(.admin-detail-open)>#admin-category-list>.admin-category{position:relative!important;z-index:13!important;pointer-events:auto!important;touch-action:manipulation!important}\n #admin-page:not(.admin-detail-open)>#admin-category-panels{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}\n #admin-page:not(.admin-detail-open)>.admin-stats{position:relative!important;z-index:2!important}\n}\n"
+css_path.write_text(css,encoding='utf-8')
 print('SHORT LANDSCAPE LAYOUT: applied dedicated compact layout for Android landscape screens.')
