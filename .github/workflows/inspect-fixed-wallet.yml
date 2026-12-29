@@ -23,17 +23,20 @@ jobs:
           unzip -q "$ZIP" -d fixed_extract
           echo "=== ZIP CONTENTS ==="
           unzip -l "$ZIP" | tail -n +4 | head -n -2
-          HANDOVER="$(find fixed_extract -type f -name HANDOVER_WORK_UR.md -print -quit)"
+          HANDOVER="$(find fixed_extract -type f \( -name HANDOVER_WORK_UR.md -o -name HANDOVER_UR.txt \) -print -quit)"
           if [ -z "$HANDOVER" ]; then
-            echo "HANDOVER_WORK_UR.md NOT FOUND"
+            echo "No supported handover file found"
             exit 2
           fi
-          echo "=== HANDOVER_WORK_UR.md ==="
+          echo "=== HANDOVER: $HANDOVER ==="
           cat "$HANDOVER"
           echo "=== STYLE FILES ==="
           find fixed_extract -type f -name style.css -print
-          echo "=== QA REPORT FILES ==="
+          echo "=== QA REPORTS ==="
           find fixed_extract -type f \( -iname '*report*' -o -iname '*result*' -o -iname '*suite*' \) -print
+          echo "=== TEST REPORT CONTENT ==="
+          REPORT="$(find fixed_extract -type f \( -iname 'TEST_REPORT_UR.txt' -o -iname '*report*.md' \) -print -quit)"
+          if [ -n "$REPORT" ]; then cat "$REPORT"; fi
       - name: Upload extracted ZIP for source inspection
         uses: actions/upload-artifact@v4
         with:
