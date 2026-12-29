@@ -21,35 +21,46 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract the exact gold-icon source ZIP
+      - name: Extract Android build base and overlay the NEW fixed ZIP source
         run: |
-          SOURCE_ZIP="My-Personal-Wallet-RAO-Gold-Icon-Android-Source.zip"
-          test -f "$SOURCE_ZIP" || { echo "Exact gold-icon source ZIP not found"; exit 1; }
-          mkdir -p source_extract wallet_src
-          unzip -o "$SOURCE_ZIP" -d source_extract
+          set -euo pipefail
+          ANDROID_BASE_ZIP="My-Personal-Wallet-RAO-Gold-Icon-Android-Source.zip"
+          FIXED_ZIP="My-Personal-Wallet-Fixed (1).zip"
+          test -s "$ANDROID_BASE_ZIP" || { echo "Android Gradle base ZIP is missing"; exit 1; }
+          test -s "$FIXED_ZIP" || { echo "NEW fixed source ZIP is missing"; exit 1; }
+          mkdir -p source_extract fixed_extract wallet_src
+          unzip -q "$ANDROID_BASE_ZIP" -d source_extract
+          unzip -q "$FIXED_ZIP" -d fixed_extract
           BUILD_FILE="$(find source_extract -type f -path '*/android-native/app/build.gradle.kts' -print -quit)"
-          test -n "$BUILD_FILE" || { echo "Android build file not found inside the uploaded ZIP"; exit 1; }
+          test -n "$BUILD_FILE" || { echo "Android Gradle project not found in build base"; exit 1; }
           SOURCE_ROOT="$(dirname "$(dirname "$(dirname "$BUILD_FILE")")")"
-          test -f "$SOURCE_ROOT/index.html" || { echo "Wallet source root not found"; exit 1; }
+          test -f "$SOURCE_ROOT/index.html" || { echo "Android build base wallet root missing"; exit 1; }
+          test -s fixed_extract/index.html
+          test -s fixed_extract/app.js
+          test -s fixed_extract/style.css
+          test -s fixed_extract/HANDOVER_UR.txt
           cp -a "$SOURCE_ROOT/." wallet_src/
+          cp fixed_extract/index.html wallet_src/index.html
+          cp fixed_extract/app.js wallet_src/app.js
+          cp fixed_extract/style.css wallet_src/style.css
+          if [ -d fixed_extract/qa-tests ]; then
+            rm -rf wallet_src/qa-tests
+            cp -a fixed_extract/qa-tests wallet_src/qa-tests
+          fi
+          if [ -d fixed_extract/supabase ]; then
+            cp -a fixed_extract/supabase/. wallet_src/supabase/
+          fi
+          MAIN_ACTIVITY="fixed_extract/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt"
+          if [ -s "$MAIN_ACTIVITY" ]; then
+            cp "$MAIN_ACTIVITY" wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
+          fi
+          echo "NEW FIXED ZIP SOURCE OVERLAY:"
+          sha256sum wallet_src/index.html wallet_src/app.js wallet_src/style.css
+          echo "Android Gradle project, manifest, icon and build resources retained from the Android base."
 
       - name: Apply wallet fixes and package the website inside Android
         run: |
-          python3 .github/scripts/patch_wallet_for_apk.py wallet_src
-          python3 .github/scripts/patch_gallery_ui.py wallet_src
-          python3 .github/scripts/patch_wallet_runtime.py wallet_src
-          python3 .github/scripts/patch_wallet_final.py wallet_src
-          python3 .github/scripts/patch_wallet_mobile_layout.py wallet_src
-          python3 .github/scripts/patch_wallet_clean_home.py wallet_src
-          python3 .github/scripts/patch_wallet_user_report.py wallet_src
-          python3 .github/scripts/patch_requested_wallet_fixes.py wallet_src
-          python3 .github/scripts/patch_wallet_navigation.py wallet_src
-          python3 .github/scripts/patch_five_requested_fixes.py wallet_src
-          python3 .github/scripts/patch_home_storage_layout.py wallet_src
-          python3 .github/scripts/patch_wallet_support_in_app.py wallet_src
-          python3 .github/scripts/patch_home_landscape_final.py wallet_src
-          python3 .github/scripts/patch_admin_home_stability.py wallet_src
-          python3 .github/scripts/patch_home_fullpage_approved.py wallet_src
+          echo "Using the already-patched HTML/CSS/JS from My-Personal-Wallet-Fixed (1).zip; do not reapply older UI patch scripts."
           mkdir -p wallet_src/vendor wallet_src/android-native/app/src/main/assets/www/vendor
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2' -o wallet_src/vendor/supabase.min.js
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' -o wallet_src/vendor/jszip.min.js
