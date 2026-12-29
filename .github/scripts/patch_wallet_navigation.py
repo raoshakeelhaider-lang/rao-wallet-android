@@ -232,5 +232,33 @@ admin_nav = r"""
 })();
 """
 if "page.dataset.walletNavBound" not in app: app += "\n" + admin_nav
+
+css += r"""
+/* Keep Settings detail content inside the visible area above the persistent bottom navigation.
+   The detail card itself becomes the scroll viewport so every last control remains reachable. */
+@media (max-width:760px) {
+  #wallet-view > #settings-page.settings-detail-open > .content-card {
+    display:block!important;
+    width:100%!important;
+    height:calc(100dvh - 160px)!important;
+    min-height:0!important;
+    max-height:calc(100dvh - 160px)!important;
+    margin:0!important;
+    padding:10px!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    box-sizing:border-box!important
+  }
+  #wallet-view > #settings-page.settings-detail-open > .content-card > .settings-category-panels:not(.hidden),
+  #wallet-view > #settings-page.settings-detail-open .settings-category-panel:not(.hidden) {
+    height:auto!important;
+    max-height:none!important;
+    overflow:visible!important
+  }
+}
+"""
+
 app_path.write_text(app,encoding='utf-8');css_path.write_text(css,encoding='utf-8')
 print('Applied isolated Settings/Admin single-screen navigation overrides.')
