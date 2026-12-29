@@ -116,6 +116,11 @@ jobs:
           cp wallet_src/app.js wallet_src/android-native/app/src/main/assets/www/app.js
           cp wallet_src/index.html wallet_src/android-native/app/src/main/assets/www/index.html
           cp wallet_src/style.css wallet_src/android-native/app/src/main/assets/www/style.css
+          # Bundle the exact existing gold emblem used by the Android launcher as the in-app logo.
+          test -s wallet_src/wallet-logo.png || { echo "Original wallet logo is missing from Android source base"; exit 1; }
+          cp wallet_src/wallet-logo.png wallet_src/android-native/app/src/main/assets/www/wallet-logo.png
+          test -s wallet_src/android-native/app/src/main/assets/www/wallet-logo.png
+          grep -F 'wallet-logo.png' wallet_src/android-native/app/src/main/assets/www/index.html
           cp -a wallet_src/vendor/. wallet_src/android-native/app/src/main/assets/www/vendor/
           test -s wallet_src/android-native/app/src/main/assets/www/vendor/supabase.min.js
           test -s wallet_src/android-native/app/src/main/assets/www/vendor/jszip.min.js
