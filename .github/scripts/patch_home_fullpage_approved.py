@@ -20,7 +20,7 @@ if marker not in s:
   #wallet-view > #home-page:not(.hidden) {
     position:absolute!important; inset:0!important; display:grid!important;
     grid-template-columns:minmax(0,1fr)!important;
-    grid-template-rows:54px 24px minmax(0,1fr) 48px!important;
+    grid-template-rows:48px 22px minmax(0,1fr) 44px!important;
     grid-auto-rows:0!important; gap:2px!important;
     width:100%!important; height:100%!important; min-width:0!important;
     min-height:0!important; max-height:100%!important;
@@ -30,12 +30,12 @@ if marker not in s:
   #wallet-view > #home-page:not(.hidden) > .profile-hero {
     position:relative!important; inset:auto!important; grid-column:1!important;
     grid-row:1!important; display:flex!important; width:100%!important;
-    height:54px!important; min-height:54px!important; max-height:54px!important;
+    height:48px!important; min-height:48px!important; max-height:48px!important;
     margin:0!important; padding:4px 6px!important; overflow:visible!important;
     box-sizing:border-box!important;
   }
   #home-page .profile-avatar-wrap,#home-page .profile-avatar-wrap img {
-    width:42px!important;height:42px!important;flex:0 0 42px!important;
+    width:38px!important;height:38px!important;flex:0 0 38px!important;
   }
   #home-page .profile-copy {min-width:0!important;overflow:visible!important}
   #home-page .profile-copy h1 {font-size:clamp(11px,3.6vw,15px)!important;line-height:1.12!important;overflow-wrap:anywhere!important}
@@ -44,7 +44,7 @@ if marker not in s:
     position:relative!important; inset:auto!important; grid-column:1!important;
     grid-row:2!important; display:flex!important; align-items:center!important;
     justify-content:space-between!important; width:100%!important;
-    height:24px!important; min-height:24px!important; max-height:24px!important;
+    height:22px!important; min-height:22px!important; max-height:22px!important;
     margin:0!important; padding:0 2px!important; overflow:visible!important;
   }
   #home-page > .section-title h2 {font-size:12px!important;line-height:1.15!important;margin:0!important}
@@ -75,11 +75,11 @@ if marker not in s:
   #wallet-view > #home-page:not(.hidden) > .storage-strip {
     position:relative!important; inset:auto!important; grid-column:1!important;
     grid-row:4!important; display:flex!important; align-self:stretch!important;
-    width:100%!important; height:48px!important; min-height:48px!important;
-    max-height:48px!important; margin:0!important; padding:5px 7px!important;
+    width:100%!important; height:44px!important; min-height:44px!important;
+    max-height:44px!important; margin:0!important; padding:5px 7px!important;
     gap:7px!important; overflow:visible!important; box-sizing:border-box!important;
   }
-  #home-page .storage-ring {width:34px!important;height:34px!important;flex:0 0 34px!important}
+  #home-page .storage-ring {width:30px!important;height:30px!important;flex:0 0 30px!important}
   #home-page .storage-info {min-width:0!important;overflow:visible!important}
   #home-page .storage-line,#home-page .storage-line span {font-size:8px!important;line-height:1.15!important}
   #home-page .storage-info small {font-size:7px!important;line-height:1.15!important;white-space:normal!important}
