@@ -48,6 +48,7 @@ jobs:
           python3 .github/scripts/patch_home_storage_layout.py wallet_src
           python3 .github/scripts/patch_wallet_support_in_app.py wallet_src
           python3 .github/scripts/patch_home_landscape_final.py wallet_src
+          python3 .github/scripts/patch_admin_home_stability.py wallet_src
           mkdir -p wallet_src/vendor wallet_src/android-native/app/src/main/assets/www/vendor
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2' -o wallet_src/vendor/supabase.min.js
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' -o wallet_src/vendor/jszip.min.js
@@ -187,6 +188,7 @@ jobs:
           python3 -m playwright install --with-deps chromium
           python3 .github/scripts/qa_wallet_smoke.py wallet_src
           python3 .github/scripts/qa_wallet_navigation.py wallet_src
+          python3 .github/scripts/qa_admin_home_stability.py wallet_src
           ONLY_VIEWPORTS=android-360x740,android-320x568 python3 -u wallet_src/qa-tests/suite3.py
           python3 - <<'PY'
           import json
