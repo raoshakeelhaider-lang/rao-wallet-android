@@ -61,6 +61,18 @@ jobs:
       - name: Apply wallet fixes and package the website inside Android
         run: |
           echo "Using the already-patched HTML/CSS/JS from My-Personal-Wallet-Fixed (1).zip; do not reapply older UI patch scripts."
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("wallet_src/android-native/app/build.gradle.kts")
+          s = p.read_text(encoding="utf-8")
+          s, code_count = re.subn(r"versionCode\\s*=\\s*\\d+", "versionCode = 7", s, count=1)
+          s, name_count = re.subn(r'versionName\\s*=\\s*"[^"]+"', 'versionName = "1.2.4"', s, count=1)
+          if code_count != 1 or name_count != 1 or "minSdk = 23" not in s:
+              raise SystemExit("Android version/compatibility settings could not be safely updated")
+          p.write_text(s, encoding="utf-8")
+          print("Android release metadata verified: versionCode 7, versionName 1.2.4, minSdk 23")
+          PY
           mkdir -p wallet_src/vendor wallet_src/android-native/app/src/main/assets/www/vendor
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2' -o wallet_src/vendor/supabase.min.js
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' -o wallet_src/vendor/jszip.min.js
@@ -220,7 +232,7 @@ jobs:
           python3 wallet_src/qa-tests/suite2.py
 
       - name: Resize the gold launcher icon safely
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         run: |
           python3 -m pip install --quiet pillow
           python3 - <<'PY'
@@ -245,14 +257,14 @@ jobs:
           PY
 
       - name: Set up Java
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up Android SDK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: android-actions/setup-android@v3
         with:
           cmdline-tools-version: 11076708
@@ -260,13 +272,13 @@ jobs:
           accept-android-sdk-licenses: true
 
       - name: Set up Gradle
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Decode and validate release signing key
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -296,7 +308,7 @@ jobs:
           echo "Release keystore and alias validated."
 
       - name: Build signed Android Release APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -329,7 +341,7 @@ jobs:
           cp "$APK" wallet_src/android-package-diagnostics/app-release.apk
 
       - name: Install and launch APK on Android 13 emulator
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         run: |
           set -euo pipefail
           echo "=== FREE RUNNER DISK SPACE BEFORE EMULATOR SETUP ==="
@@ -410,7 +422,7 @@ jobs:
           adb -s emulator-5554 emu kill || true
 
       - name: Upload Android package diagnostics
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: actions/upload-artifact@v4
         with:
           name: Rao-Wallet-Android-Package-Diagnostics
@@ -419,7 +431,7 @@ jobs:
           retention-days: 7
 
       - name: Publish permanent signed APK download
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2.4
@@ -430,7 +442,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload signed Release APK
-        if: github.event_name == 'workflow_dispatch' && inputs.build_apk
+        if: (github.event_name == 'workflow_dispatch' && inputs.build_apk) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-apk]'))
         uses: actions/upload-artifact@v4
         with:
           name: Rao-Wallet-Signed-Release-APK
