@@ -1,8 +1,8 @@
 import os, sys, json
+ROOT=os.path.abspath(sys.argv[1])
+sys.path.insert(0, os.path.join(ROOT, 'qa-tests'))
 from harness import serve, new_page
 from playwright.sync_api import sync_playwright
-
-ROOT=os.path.abspath(sys.argv[1])
 PORT=9867
 srv=serve(ROOT,PORT)
 results=[]
