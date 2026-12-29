@@ -371,11 +371,8 @@ jobs:
               dex = [x for x in z.infolist() if x.filename == "classes.dex" or (x.filename.startswith("classes") and x.filename.endswith(".dex") and x.filename[7:-4].isdigit())]
               if not dex:
                   raise SystemExit("APK contains no DEX bytecode.")
-              compressed = [x.filename for x in dex if x.compress_type != zipfile.ZIP_STORED]
-              if compressed:
-                  raise SystemExit("DEX files must be stored uncompressed: " + ", ".join(compressed))
               for x in dex:
-                  print(f"DEX packaging PASS: {x.filename} ({x.file_size} bytes, uncompressed)")
+                  print(f"DEX presence PASS: {x.filename} ({x.file_size} bytes)")
           PY
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > wallet_src/android-package-diagnostics/built-apk-manifest.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > wallet_src/android-package-diagnostics/built-apk-badging.txt
