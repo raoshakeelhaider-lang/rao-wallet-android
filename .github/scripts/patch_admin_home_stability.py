@@ -176,4 +176,31 @@ if marker not in s:
 }
 """
     css.write_text(s, encoding="utf-8")
+
+# Use explicit inline display states for Admin navigation. This prevents the
+# dashboard category list from inheriting conflicting responsive CSS after
+# a detail panel is opened, closed, or the Admin page is re-entered.
+app = root / "app.js"
+js = app.read_text(encoding="utf-8")
+old_create = 'const list=document.createElement(\'div\');list.id=\'admin-category-list\';list.className=\'admin-category-list\';\n const panels=document.createElement(\'div\');panels.id=\'admin-category-panels\';panels.className=\'admin-category-panels hidden\';'
+new_create = old_create + "\n list.style.setProperty('display','grid','important');\n panels.style.setProperty('display','none','important');"
+if old_create in js:
+    js = js.replace(old_create, new_create, 1)
+elif new_create not in js:
+    raise SystemExit("Admin category creation anchor missing")
+old_open = "list.classList.add('hidden');panels.classList.remove('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');"
+new_open = "list.classList.add('hidden');list.style.setProperty('display','none','important');panels.classList.remove('hidden');panels.style.setProperty('display','block','important');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'));panel.classList.remove('hidden');"
+if old_open in js:
+    js = js.replace(old_open, new_open, 1)
+elif new_open not in js:
+    raise SystemExit("Admin category open anchor missing")
+old_reset = "window.walletResetAdminNav=()=>{page.scrollTop=0;page.classList.remove('admin-detail-open');list.classList.remove('hidden');panels.classList.add('hidden');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'))};"
+new_reset = "window.walletResetAdminNav=()=>{page.scrollTop=0;page.classList.remove('admin-detail-open');list.classList.remove('hidden');list.style.setProperty('display','grid','important');panels.classList.add('hidden');panels.style.setProperty('display','none','important');panels.querySelectorAll('.admin-category-panel').forEach(p=>p.classList.add('hidden'))};"
+if old_reset in js:
+    js = js.replace(old_reset, new_reset, 1)
+elif new_reset not in js:
+    raise SystemExit("Admin category reset anchor missing")
+app.write_text(js, encoding="utf-8")
+print("ADMIN CATEGORY DISPLAY STATE MADE EXPLICIT")
+
 print("STABLE LANDSCAPE HOME AND ADMIN LAYOUT APPLIED")
