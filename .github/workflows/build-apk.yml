@@ -224,6 +224,7 @@ jobs:
             wallet_src/android-native/app/src/main/java/com/raosignature/wallet/mainactivity.kt
             wallet_src/qa-tests/**
             wallet_src/supabase/**
+            wallet_src/android-package-diagnostics/**
           if-no-files-found: error
           retention-days: 1
 
