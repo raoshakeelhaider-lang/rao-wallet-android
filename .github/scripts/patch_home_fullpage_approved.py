@@ -13,7 +13,7 @@ if True:
 /* Rao approved Home full-page layout v1: no clipped content. */
 @media (max-width:760px) {
   #wallet-view:not(.hidden) {
-    position:fixed!important; top:46px!important; bottom:54px!important;
+    position:fixed!important; top:46px!important; bottom:64px!important;
     left:10px!important; right:10px!important; width:auto!important;
     height:auto!important; min-height:0!important; max-height:none!important;
     margin:0!important; padding:0!important; overflow:hidden!important;
@@ -100,7 +100,7 @@ if True:
   #home-page .folder-icon {margin-bottom:3px!important}
 }
 @media (max-height:500px) and (min-width:361px) and (max-width:1000px) {
-  #wallet-view:not(.hidden) {position:fixed!important;top:46px!important;bottom:54px!important;left:10px!important;right:10px!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important}
+  #wallet-view:not(.hidden) {position:fixed!important;top:46px!important;bottom:64px!important;left:10px!important;right:10px!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important}
   #wallet-view > #home-page:not(.hidden) {position:absolute!important;inset:0!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:38px 18px minmax(0,1fr) 36px!important;gap:3px!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:3px!important;overflow:hidden!important;box-sizing:border-box!important}
   #wallet-view > #home-page:not(.hidden) > .profile-hero {grid-row:1!important;height:38px!important;min-height:38px!important;max-height:38px!important;padding:1px 4px!important;margin:0!important}
   #home-page .profile-avatar-wrap,#home-page .profile-avatar-wrap img {width:32px!important;height:32px!important}
