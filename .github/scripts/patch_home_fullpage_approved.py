@@ -126,6 +126,21 @@ s += r"""
   }
 }
 """
+
+# Keep Settings detail content fully above the persistent bottom navigation.
+# This patch is intentionally limited to the opened Settings detail view.
+css = root/"style.css"
+s = css.read_text(encoding="utf-8")
+s += r"""
+@media (max-width:760px) {
+  #wallet-view > #settings-page.settings-detail-open {
+    transform:translateY(-20px)!important;
+  }
+  #wallet-view > #settings-page.settings-detail-open > .content-card {
+    max-height:calc(100% - 20px)!important;
+  }
+}
+"""
 css.write_text(s,encoding="utf-8")
 
-print("APPROVED HOME-ONLY RESPONSIVE LAYOUT APPLIED")
+print("APPROVED HOME LAYOUT + SETTINGS DETAIL NAV CLEARANCE APPLIED")
