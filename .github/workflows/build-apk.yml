@@ -147,7 +147,7 @@ jobs:
           # Keep only the landing page fixed; individual admin detail pages remain scrollable.
           cat >> wallet_src/style.css <<'CSS'
           
-          /* Regression fix: Admin dashboard landing must not inherit detail-page scrolling. */
+          /* Regression fix: keep Admin landing fixed; keep selected detail pages scrollable. */
           @media (min-height:501px) {
             html body #wallet-view#wallet-view>#admin-page#admin-page.page:not(.hidden):not(.admin-detail-open) {
               overflow:hidden!important;
