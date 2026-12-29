@@ -189,6 +189,7 @@ jobs:
           python3 .github/scripts/qa_wallet_smoke.py wallet_src
           python3 .github/scripts/qa_wallet_navigation.py wallet_src
           python3 .github/scripts/qa_admin_home_stability.py wallet_src
+          python3 .github/scripts/qa_home_fullpage_approved.py wallet_src
           ONLY_VIEWPORTS=android-360x740,android-320x568 python3 -u wallet_src/qa-tests/suite3.py
           python3 - <<'PY'
           import json
