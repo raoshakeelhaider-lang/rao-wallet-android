@@ -115,4 +115,17 @@ if True:
 }
 """
     css.write_text(s,encoding="utf-8")
+
+# Keep a small clear gap above the fixed bottom navigation on portrait phones.
+css = root/"style.css"
+s = css.read_text(encoding="utf-8")
+s += r"""
+@media (max-width:760px) {
+  #wallet-view > #home-page:not(.hidden) {
+    padding-bottom:12px!important;
+  }
+}
+"""
+css.write_text(s,encoding="utf-8")
+
 print("APPROVED HOME-ONLY RESPONSIVE LAYOUT APPLIED")
