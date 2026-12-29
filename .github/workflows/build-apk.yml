@@ -61,26 +61,45 @@ jobs:
       - name: Apply wallet fixes and package the website inside Android
         run: |
           echo "Using the already-patched HTML/CSS/JS from My-Personal-Wallet-Fixed (1).zip; do not reapply older UI patch scripts."
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path("wallet_src/android-native/app/build.gradle.kts")
-          s = p.read_text(encoding="utf-8")
-          for key, value in (("versionCode", "7"), ("versionName", '"1.2.4"'), ("minSdk", "23")):
-              pattern = rf"(?m)^(\s*){key}\s*=.*$"
-              s, count = re.subn(pattern, lambda m: m.group(1) + key + " = " + value, s, count=1)
-              if count == 0:
-                  marker = re.search(r"(?m)^(\s*)defaultConfig\s*\{", s)
-                  if not marker:
-                      raise SystemExit(f"Android Gradle defaultConfig block missing; cannot set {key}")
-                  pos = marker.end()
-                  s = s[:pos] + "\n        " + key + " = " + value + s[pos:]
-          p.write_text(s, encoding="utf-8")
-          for required in ("versionCode = 7", 'versionName = "1.2.4"', "minSdk = 23"):
-              if required not in s:
-                  raise SystemExit("Android release metadata missing after update: " + required)
-          print("Android release metadata verified: versionCode 7, versionName 1.2.4, minSdk 23")
-          PY
+          cat > wallet_src/android-native/app/build.gradle.kts <<'KOTLIN'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          android {
+              namespace = "com.raosignature.wallet"
+              compileSdk = 35
+
+              defaultConfig {
+                  applicationId = "com.raosignature.wallet"
+                  minSdk = 23
+                  targetSdk = 35
+                  versionCode = 7
+                  versionName = "1.2.4"
+              }
+
+              buildFeatures {
+                  buildConfig = true
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+
+          dependencies {
+              implementation("androidx.core:core-ktx:1.15.0")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("androidx.webkit:webkit:1.12.1")
+          }
+          KOTLIN
+          echo "Android Gradle Kotlin DSL replaced with a clean, deterministic configuration."
           mkdir -p wallet_src/vendor wallet_src/android-native/app/src/main/assets/www/vendor
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2' -o wallet_src/vendor/supabase.min.js
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' -o wallet_src/vendor/jszip.min.js
