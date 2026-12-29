@@ -81,7 +81,6 @@ jobs:
                   raise SystemExit("Android release metadata missing after update: " + required)
           print("Android release metadata verified: versionCode 7, versionName 1.2.4, minSdk 23")
           PY
-Y
           mkdir -p wallet_src/vendor wallet_src/android-native/app/src/main/assets/www/vendor
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2' -o wallet_src/vendor/supabase.min.js
           curl -fsSL --retry 3 --retry-delay 2 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js' -o wallet_src/vendor/jszip.min.js
