@@ -21,10 +21,10 @@ if marker not in s:
     position:absolute!important; inset:0!important; display:grid!important;
     grid-template-columns:minmax(0,1fr)!important;
     grid-template-rows:54px 24px minmax(0,1fr) 48px!important;
-    grid-auto-rows:0!important; gap:5px!important;
+    grid-auto-rows:0!important; gap:2px!important;
     width:100%!important; height:100%!important; min-width:0!important;
     min-height:0!important; max-height:100%!important;
-    margin:0!important; padding:4px!important; overflow:hidden!important;
+    margin:0!important; padding:2px!important; overflow:hidden!important;
     align-content:stretch!important; box-sizing:border-box!important;
   }
   #wallet-view > #home-page:not(.hidden) > .profile-hero {
