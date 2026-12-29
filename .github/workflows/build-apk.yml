@@ -146,15 +146,15 @@ jobs:
           # The legacy admin-list scrolling rule also affected the dashboard landing page.
           # Keep only the landing page fixed; individual admin detail pages remain scrollable.
           cat >> wallet_src/style.css <<'CSS'
-
-/* Regression fix: Admin dashboard landing must not inherit detail-page scrolling. */
-@media (min-height:501px) {
-  html body #wallet-view#wallet-view>#admin-page#admin-page.page:not(.hidden):not(.admin-detail-open) {
-    overflow:hidden!important;
-    padding-bottom:0!important;
-  }
-}
-CSS
+          
+          /* Regression fix: Admin dashboard landing must not inherit detail-page scrolling. */
+          @media (min-height:501px) {
+            html body #wallet-view#wallet-view>#admin-page#admin-page.page:not(.hidden):not(.admin-detail-open) {
+              overflow:hidden!important;
+              padding-bottom:0!important;
+            }
+          }
+          CSS
           cp wallet_src/style.css wallet_src/android-native/app/src/main/assets/www/style.css
 
       - name: Verify authentication lifecycle guards
